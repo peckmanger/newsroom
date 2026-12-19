@@ -1,0 +1,7 @@
+name = "newsroom-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Only your app may use the proxy. Change this if you host the app somewhere else.
+ALLOWED_ORIGIN = "https://peckmanger.github.io"
