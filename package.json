@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "dompurify": "^3.5.1",
+    "idb-keyval": "^6.3.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {
