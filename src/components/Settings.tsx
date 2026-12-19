@@ -1,4 +1,6 @@
-import { REGION_LABEL, SOURCES, type Region } from '../sources';
+import { useState } from 'preact/hooks';
+import { SPORT_WORDS } from '../filter';
+import { BUNDESLAENDER, REGION_LABEL, SOURCES, type Region } from '../sources';
 import { store, useStore, type Settings as S } from '../storage';
 import { Badge } from './Badge';
 
@@ -16,9 +18,11 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
   );
 }
 
-export function Settings({ errors }: { errors: Record<string, string> }) {
+export function Settings({ errors, fromCopy }: { errors: Record<string, string>; fromCopy: boolean }) {
   const s = useStore(store.settings);
   const set = (p: Partial<S>) => store.setSettings(p);
+  const [words, setWords] = useState(s.mutedWords.join(', '));
+  const saveWords = () => set({ mutedWords: words.split(',').map((w) => w.trim()).filter(Boolean) });
 
   const exportFile = () => {
     const blob = new Blob([store.exportAll()], { type: 'application/json' });
@@ -51,6 +55,40 @@ export function Settings({ errors }: { errors: Record<string, string> }) {
   return (
     <div class="page settings">
       <h1 class="page-title">Einstellungen</h1>
+
+      <section class="card group">
+        <h2 class="group-title">Themen ausblenden</h2>
+        <label class="field">
+          <span>
+            Fußball und Sport
+            <span class="muted small block">Blendet Artikel aus, deren Titel oder Rubrik nach Sport aussieht (Bundesliga, DFB, Champions League, Bayern, Dortmund …).</span>
+          </span>
+          <input type="checkbox" class="switch" checked={s.muteSport} onChange={(e) => set({ muteSport: (e.target as HTMLInputElement).checked })} />
+        </label>
+        <label class="field col">
+          <span>Eigene Stichwörter</span>
+          <input class="text-input" type="text" placeholder="z. B. Promi, Royals, Horoskop" value={words} onInput={(e) => setWords((e.target as HTMLInputElement).value)} onBlur={saveWords} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+          <span class="muted small">Durch Kommas getrennt. Artikel, die eines davon im Titel oder Anriss haben, werden ausgeblendet.</span>
+        </label>
+        <details class="muted small">
+          <summary>Welche Wörter gelten als Sport?</summary>
+          <p>{SPORT_WORDS.join(', ')}</p>
+        </details>
+      </section>
+
+      <section class="card group">
+        <h2 class="group-title">Regionales</h2>
+        <label class="field">
+          <span>
+            Bundesland
+            <span class="muted small block">Regionalnachrichten der Tagesschau, als eigener Tab im Feed.</span>
+          </span>
+          <select class="select" value={String(s.region)} onChange={(e) => set({ region: Number((e.target as HTMLSelectElement).value) })}>
+            <option value="0">Keins</option>
+            {BUNDESLAENDER.map((name, i) => <option key={name} value={String(i + 1)}>{name}</option>)}
+          </select>
+        </label>
+      </section>
 
       {(['de', 'eu', 'world'] as Region[]).map((r) => (
         <section key={r} class="card group">
@@ -105,9 +143,12 @@ export function Settings({ errors }: { errors: Record<string, string> }) {
           <button class="btn danger" onClick={() => confirm('Alle Einstellungen, Merkliste und Gelesen-Status löschen?') && store.reset()}>Zurücksetzen</button>
         </div>
         <label class="field col">
-          <span>Feed-Proxy</span>
+          <span>Eigener Feed-Proxy (optional)</span>
           <input class="text-input" type="url" placeholder="https://newsroom-proxy.…workers.dev" value={s.proxyUrl} onChange={(e) => set({ proxyUrl: (e.target as HTMLInputElement).value.trim() })} />
-          <span class="muted small">Die meisten Nachrichtenseiten erlauben kein direktes Lesen aus dem Browser. Der Proxy holt die Feeds stellvertretend ab. Anleitung im README.</span>
+          <span class="muted small">
+            Ohne Proxy liest die App eine Kopie der Feeds, die GitHub alle 15 Minuten neu abholt. Mit eigenem Proxy sind die Meldungen sofort aktuell. Anleitung im README.
+            {fromCopy && !s.proxyUrl ? ' Gerade aktiv: Kopie von GitHub.' : ''}
+          </span>
         </label>
       </section>
 

@@ -33,7 +33,7 @@ describe('Tagesschau API mapping', () => {
   });
 
   it('skips videos and duplicates', () => {
-    const items = parseTagesschau({ news: [{ sophoraId: 'x', title: 'A', type: 'story' }], regional: [{ sophoraId: 'x', title: 'A', type: 'story' }, { title: 'V', type: 'video' }] });
+    const items = parseTagesschau({ news: [{ sophoraId: 'x', title: 'A', type: 'story' }, { sophoraId: 'x', title: 'A', type: 'story' }, { title: 'V', type: 'video' }] });
     expect(items).toHaveLength(1);
   });
 

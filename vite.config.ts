@@ -10,7 +10,8 @@ export default defineConfig({
   plugins: [
     preact(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Newsroom',
@@ -33,7 +34,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // Feeds: try the network first, fall back to the last copy when offline.
-            urlPattern: ({ url }) => url.pathname.includes('/api2u/') || url.searchParams.has('url'),
+            urlPattern: ({ url }) => url.pathname.includes('/api2u/') || url.pathname.includes('/feeds/') || url.searchParams.has('url'),
             handler: 'NetworkFirst',
             options: { cacheName: 'feeds', networkTimeoutSeconds: 8, expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 2 } }
           },

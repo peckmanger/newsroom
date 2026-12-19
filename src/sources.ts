@@ -50,6 +50,12 @@ const ALL_SOURCES: Source[] = [
 
 export const SOURCES = ALL_SOURCES.filter((s) => LANGUAGES.includes(s.lang));
 
+/** Bundesländer as numbered by the Tagesschau API. */
+export const BUNDESLAENDER = [
+  'Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern',
+  'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Sachsen', 'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen'
+];
+
 export const REGION_LABEL: Record<Region, string> = { de: 'Deutschland', eu: 'Europa', world: 'Welt' };
 
 export const sourceById = (id: string) => SOURCES.find((s) => s.id === id);
