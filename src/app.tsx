@@ -3,6 +3,8 @@ import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
 import { PollsSheet } from './components/Polls';
+import { EnergySheet, EnergyTile } from './components/Energy';
+import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { UkraineSheet } from './components/Ukraine';
 import { TsTopButton, TsTopSheet } from './components/TsTop';
 import { RegionBanner } from './components/RegionBanner';
@@ -26,7 +28,7 @@ import { isWeatherReport } from './weather';
 
 type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
-type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop';
+type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy';
 const HOUR = 60 * 60 * 1000;
 
 const sectionOf = (t: number, now: number) => {
@@ -92,6 +94,7 @@ export function App() {
   const [area, setArea] = useState<'all' | Region>('all');
   const [open, setOpen] = useState<Article | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const election = useMemo(() => pickElection(), []);
 
   const langOk = (id: string) => settings.languages.includes(sourceById(id)?.lang ?? '');
   const homeIds = settings.homeSources.filter(langOk);
@@ -219,12 +222,14 @@ export function App() {
           <>
             {header('Top-News', ['globe', 'search', 'refresh'])}
             {status}
+            {election && <ElectionBanner e={election} onOpen={() => setSheet('election')} />}
             {tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
             <WeatherCard place={place} onOpen={() => setSheet('weather')} />
             <div class="tiles">
               <button class="tile glass" onClick={() => setSheet('ukraine')}><span class="tile-title">Krieg in der Ukraine</span><span class="muted small">Karte und Top-Meldungen</span></button>
               <button class="tile glass" onClick={() => setSheet('polls')}><span class="tile-title">Umfragen</span><span class="muted small">Bund und Länder</span></button>
             </div>
+            <EnergyTile onOpen={() => setSheet('energy')} />
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
             {area !== 'all' && <RegionBanner area={area} entries={topShown} />}
             {topShown.length ? (
@@ -302,6 +307,8 @@ export function App() {
       {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
       {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'tstop' && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
+      {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
       {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
       {open && <Reader key={open.id} article={open} others={othersFor(open)} onClose={() => setOpen(null)} onOpen={setOpen} />}
 
