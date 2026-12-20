@@ -28,8 +28,9 @@ const ALL_SOURCES: Source[] = [
   { id: 'wdr', name: 'WDR', badge: 'W', color: '#00549F', region: 'de', lang: 'de', kind: 'rss', url: 'https://www1.wdr.de/uebersicht-100.feed', defaultOn: true },
   { id: 'zdf', name: 'ZDFheute', badge: 'Z', color: '#E8590C', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.zdf.de/rss/zdf/nachrichten', defaultOn: true },
   { id: 'dlf', name: 'Deutschlandfunk', badge: 'DLF', color: '#2E7D6B', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.deutschlandfunk.de/nachrichten-100.rss', defaultOn: true },
+  // NDR's old feed address answers 404; replace it once a current one is known.
   { id: 'ndr', name: 'NDR', badge: 'N', color: '#0C4DA2', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.ndr.de/nachrichten/index-rss.xml' },
-  { id: 'br24', name: 'BR24', badge: 'BR', color: '#1E3A5F', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.br.de/nachrichten/meldungen/rss' },
+  { id: 'br24', name: 'BR24', badge: 'BR', color: '#1E3A5F', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.br.de/nachrichten/meldungen/nachrichten-bayerischer-rundfunk100~newsRss.xml' },
   { id: 'dw', name: 'DW', badge: 'DW', color: '#05141F', region: 'de', lang: 'de', kind: 'rss', url: 'https://rss.dw.com/rdf/rss-de-all' },
   { id: 'spiegel', name: 'Spiegel', badge: 'S', color: '#C4000E', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.spiegel.de/schlagzeilen/index.rss', paywall: true },
   { id: 'zeit', name: 'Zeit', badge: 'Z', color: '#1A1A1A', region: 'de', lang: 'de', kind: 'rss', url: 'https://newsfeed.zeit.de/index', paywall: true },
@@ -37,9 +38,10 @@ const ALL_SOURCES: Source[] = [
   { id: 'srf', name: 'SRF', badge: 'S', color: '#AF001E', region: 'eu', lang: 'de', kind: 'rss', url: 'https://www.srf.ch/news/bnf/rss/1646' },
   { id: 'bbc', name: 'BBC News', badge: 'B', color: '#A3141E', region: 'eu', lang: 'en', kind: 'rss', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', defaultOn: true },
   { id: 'guardian', name: 'The Guardian', badge: 'G', color: '#052962', region: 'eu', lang: 'en', kind: 'rss', url: 'https://www.theguardian.com/world/rss', defaultOn: true },
-  // Le Monde diplomatique in its German and English editions. Both feed URLs still need a live check.
-  { id: 'lmd-de', name: 'Le Monde diplomatique', badge: 'LMd', color: '#1D1D1B', region: 'eu', lang: 'de', kind: 'rss', url: 'https://monde-diplomatique.de/rss', defaultOn: true, paywall: true },
-  { id: 'lmd-en', name: 'Le Monde diplomatique (EN)', badge: 'LMd', color: '#3A3A3A', region: 'eu', lang: 'en', kind: 'rss', url: 'https://mondediplo.com/backend', paywall: true },
+  // Le Monde diplomatique: the English feed works. The German site (monde-diplomatique.de) currently offers no RSS feed,
+  // so that entry stays off by default until a working address turns up.
+  { id: 'lmd-de', name: 'Le Monde diplomatique', badge: 'LMd', color: '#1D1D1B', region: 'eu', lang: 'de', kind: 'rss', url: 'https://monde-diplomatique.de/rss', paywall: true },
+  { id: 'lmd-en', name: 'Le Monde diplomatique (EN)', badge: 'LMd', color: '#3A3A3A', region: 'eu', lang: 'en', kind: 'rss', url: 'https://mondediplo.com/backend', defaultOn: true, paywall: true },
   { id: 'france24', name: 'France 24', badge: 'F', color: '#0F3E7C', region: 'eu', lang: 'en', kind: 'rss', url: 'https://www.france24.com/en/rss' },
   { id: 'euronews', name: 'Euronews', badge: 'E', color: '#003B71', region: 'eu', lang: 'en', kind: 'rss', url: 'https://www.euronews.com/rss' },
   { id: 'aljazeera', name: 'Al Jazeera', badge: 'AJ', color: '#C77700', region: 'world', lang: 'en', kind: 'rss', url: 'https://www.aljazeera.com/xml/rss/all.xml', defaultOn: true },
