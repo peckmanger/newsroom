@@ -86,8 +86,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     try {
       const year = new Date().getUTCFullYear();
       const tmp = mkdtempSync(join(tmpdir(), 'front-'));
+      const tried = [];
       for (const y of [year, year - 1]) {
-        const res = await fetch(`https://media.githubusercontent.com/media/zhukovyuri/VIINA/master/Data/control_latest_${y}.zip`, { signal: AbortSignal.timeout(120_000) });
+        // Git LFS file: GitHub's raw address redirects to the LFS media server.
+        const url = `https://github.com/zhukovyuri/VIINA/raw/main/Data/control_latest_${y}.zip`;
+        const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+        tried.push(`${y}: HTTP ${res.status}`);
         if (!res.ok) continue;
         writeFileSync(join(tmp, 'c.zip'), Buffer.from(await res.arrayBuffer()));
         execFileSync('unzip', ['-o', '-q', join(tmp, 'c.zip'), '-d', tmp]);
@@ -97,6 +101,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         result = await buildFront(createInterface({ input: createReadStream(join(tmp, csvName)), crlfDelay: Infinity }), places);
         break;
       }
+      if (!result) console.log(`::warning title=Front line data::download failed (${tried.join(', ')})`);
     } catch (e) {
       console.log(`::warning title=Front line data::${e instanceof Error ? e.message : e}`);
     }
