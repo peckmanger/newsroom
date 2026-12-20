@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { clusterArticles, type Entry } from './cluster';
-import { ClusterCard, HeroCard, RowCard, StoryCard } from './components/Cards';
+import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
@@ -25,18 +25,26 @@ const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
 type Sheet = null | 'weather' | 'search' | 'globe';
 const HOUR = 60 * 60 * 1000;
 
-function EntryList({ entries, readIds, onOpen, hero = true }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; hero?: boolean }) {
+const sectionOf = (t: number, now: number) => {
+  if (now - t < HOUR) return 'Letzte Stunde';
+  const d = new Date(t).toDateString();
+  if (d === new Date(now).toDateString()) return 'Heute';
+  if (d === new Date(now - 86400000).toDateString()) return 'Gestern';
+  return 'Älter';
+};
+
+/** Feed: one card per story, under time headings, so each item stands apart. */
+function EntryList({ entries, readIds, onOpen, sections = true }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; sections?: boolean }) {
+  const now = Date.now();
+  let last = '';
   return (
-    <div class="list">
-      {entries.map((e, i) =>
-        e.related.length ? (
-          <ClusterCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} />
-        ) : hero && i === 0 ? (
-          <HeroCard key={e.lead.id} article={e.lead} read={readIds.includes(e.lead.id)} onOpen={onOpen} />
-        ) : (
-          <RowCard key={e.lead.id} article={e.lead} read={readIds.includes(e.lead.id)} onOpen={onOpen} />
-        )
-      )}
+    <div class="stack feed-stack">
+      {entries.map((e) => {
+        const label = sections ? sectionOf(e.lead.date, now) : '';
+        const head = label !== last ? <h2 key={`h-${label}`} class="stack-head">{label}</h2> : null;
+        last = label;
+        return [head, <FeedCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} />];
+      })}
     </div>
   );
 }
@@ -260,7 +268,7 @@ export function App() {
           <>
             {header('Gespeichert', ['search'])}
             <p class="muted small pad intro">Zum späteren Lesen gemerkt. Die Liste bleibt auf diesem Gerät, auch offline.</p>
-            {saved.length ? <EntryList entries={saved.map((lead) => ({ lead, related: [] }))} readIds={[]} onOpen={setOpen} hero={false} /> : <Empty title="Noch nichts gemerkt" text="Tippe in der Vorschau eines Artikels auf das Lesezeichen." />}
+            {saved.length ? <EntryList entries={saved.map((lead) => ({ lead, related: [] }))} readIds={[]} onOpen={setOpen} sections={false} /> : <Empty title="Noch nichts gemerkt" text="Tippe in der Vorschau eines Artikels auf das Lesezeichen." />}
           </>
         )}
 

@@ -95,3 +95,37 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
     </article>
   );
 }
+
+const initials = (name: string) => name.replace(/^(The|Le|Die|Der)\s+/i, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+/** Feed card: source and time on top, headline, two lines of teaser, other outlets as small tags. */
+export function FeedCard({ entry, readIds, onOpen }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void }) {
+  const { lead, related } = entry;
+  const src = sourceById(lead.sourceId);
+  const breaking = [lead, ...related].some((a) => a.breaking);
+  const read = readIds.includes(lead.id);
+  return (
+    <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''}`}>
+      <button class="fcard-main" onClick={() => onOpen(lead)}>
+        <div class="fcard-head">
+          <span class="fcard-avatar" aria-hidden="true">{initials(src?.name ?? lead.sourceId)}</span>
+          <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
+          <span class="fcard-time">{timeAgo(lead.date)}</span>
+        </div>
+        {breaking && <div class="fcard-flag"><span class="live-dot" aria-hidden="true" />Eilmeldung</div>}
+        {lead.topline && <div class="fcard-topline">{lead.topline}</div>}
+        <div class="fcard-title">{lead.title}</div>
+        {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
+        {src?.paywall && <span class="lock">Abo möglich</span>}
+      </button>
+      {related.length > 0 && (
+        <div class="fcard-also">
+          <span class="fcard-also-label">Auch bei</span>
+          {related.map((a) => (
+            <button key={a.id} class={`fcard-tag ${readIds.includes(a.id) ? 'is-read' : ''}`} onClick={() => onOpen(a)}>{sourceById(a.sourceId)?.name}</button>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
