@@ -99,9 +99,11 @@ export function UkraineSheet({ articles, readIds, onClose, onOpen }: { articles:
       </div>
       <div class="reader-scroll">
         <div class="reader-content">
-          <h1 class="globe-title">Krieg in der Ukraine</h1>
+          <div class="ua-kicker">Lagebild · {new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+          <h1 class="ua-title">Krieg in der Ukraine</h1>
+          <div class="ua-hazard" aria-hidden="true" />
           <FrontMap />
-          <h2 class="section-title flush">Top-Meldungen</h2>
+          <h2 class="ua-h2">Top-Meldungen</h2>
         </div>
         {stories.length ? (
           <div class="stack">{stories.map((e, i) => <StoryCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} big={i === 0} />)}</div>
