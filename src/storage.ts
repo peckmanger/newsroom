@@ -11,8 +11,14 @@ export interface Settings {
   tabSources: string[];
   theme: 'system' | 'light' | 'dark';
   textSize: 'm' | 'l' | 'xl';
-  /** Address of the feed proxy (Cloudflare Worker). */
+  /** Address of the feed proxy (Cloudflare Worker). Optional. */
   proxyUrl: string;
+  /** Hide football and other sport. */
+  muteSport: boolean;
+  /** Further words whose articles are hidden. */
+  mutedWords: string[];
+  /** Bundesland for Tagesschau regional news (1 to 16), 0 for none. */
+  region: number;
 }
 
 const defaults = (): Settings => {
@@ -22,7 +28,10 @@ const defaults = (): Settings => {
     tabSources: on,
     theme: 'system',
     textSize: 'm',
-    proxyUrl: import.meta.env.VITE_PROXY_URL ?? ''
+    proxyUrl: import.meta.env.VITE_PROXY_URL ?? '',
+    muteSport: false,
+    mutedWords: [],
+    region: 0
   };
 };
 
@@ -74,6 +83,7 @@ export const store = {
   },
   reset: () => {
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+    indexedDB.deleteDatabase('keyval-store');
     listeners.forEach((l) => l());
   }
 };

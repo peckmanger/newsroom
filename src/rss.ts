@@ -36,7 +36,7 @@ export function parseFeed(xml: string, sourceId: string): Article[] {
   if (doc.getElementsByTagName('parsererror').length) throw new Error('Feed konnte nicht gelesen werden');
   const items = [...Array.from(doc.getElementsByTagName('item')), ...Array.from(doc.getElementsByTagName('entry'))];
   const out: Article[] = [];
-  for (const item of items) {
+  for (const [rank, item] of items.entries()) {
     const title = stripHtml(textOf(child(item, ['title'])));
     const linkEl = child(item, ['link']);
     const link = (linkEl?.getAttribute('href') || textOf(linkEl) || textOf(child(item, ['guid']))).trim();
@@ -55,7 +55,9 @@ export function parseFeed(xml: string, sourceId: string): Article[] {
       link,
       date,
       image: imageOf(item, contentHtml || descHtml),
-      body: full ? [{ kind: 'p', html: full }] : undefined
+      body: full ? [{ kind: 'p', html: full }] : undefined,
+      categories: Array.from(item.getElementsByTagName('category')).map((c) => textOf(c)).filter(Boolean),
+      rank
     });
   }
   return out;

@@ -8,3 +8,4 @@ export const IconRefresh = () => <svg {...base}><path d="M20 11a8 8 0 1 0-2.3 5.
 export const IconBack = () => <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>;
 export const IconShare = () => <svg {...base}><path d="M12 3v13M7 8l5-5 5 5" /><path d="M5 13v7h14v-7" /></svg>;
 export const IconExternal = () => <svg {...base} width={18} height={18}><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>;
+export const IconStar = () => <svg {...base}><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>;

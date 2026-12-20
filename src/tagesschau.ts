@@ -19,6 +19,8 @@ export interface TsItem {
   detailsweb?: string;
   details?: string;
   type?: string;
+  ressort?: string;
+  tags?: { tag?: string }[];
   teaserImage?: { imageVariants?: Record<string, string> };
   content?: TsContent[];
 }
@@ -43,7 +45,7 @@ export function tsImage(item: TsItem): string | undefined {
   return v['16x9-960'] ?? v['16x9-640'] ?? v['16x9-1280'] ?? Object.values(v)[0];
 }
 
-export function mapTagesschau(item: TsItem, sourceId = 'tagesschau'): Article | null {
+export function mapTagesschau(item: TsItem, sourceId = 'tagesschau', rank?: number): Article | null {
   if (!item.title || (item.type && !['story', 'webview'].includes(item.type))) return null;
   const link = item.shareURL ?? item.detailsweb ?? 'https://www.tagesschau.de/';
   const body = tsBlocks(item.content);
@@ -57,22 +59,25 @@ export function mapTagesschau(item: TsItem, sourceId = 'tagesschau'): Article | 
     date: item.date ? Date.parse(item.date) : Date.now(),
     image: tsImage(item),
     breaking: !!item.breakingNews,
+    categories: [item.ressort, ...(item.tags ?? []).map((t) => t.tag)].filter((c): c is string => !!c),
+    rank,
     body: body.length ? body : undefined,
     detailsUrl: item.details
   };
 }
 
-export function parseTagesschau(json: unknown, sourceId = 'tagesschau'): Article[] {
+export function parseTagesschau(json: unknown, sourceId = 'tagesschau', regional = false): Article[] {
   const j = json as { news?: TsItem[]; regional?: TsItem[] };
-  const items = [...(j.news ?? []), ...(j.regional ?? [])];
+  // The homepage's own "regional" list is a mix of all states, so it is skipped; the chosen Bundesland is fetched separately.
+  const items = j.news ?? [];
   const seen = new Set<string>();
   const out: Article[] = [];
-  for (const it of items) {
-    const a = mapTagesschau(it, sourceId);
+  items.forEach((it, i) => {
+    const a = mapTagesschau(it, sourceId, regional ? undefined : i);
     if (a && !seen.has(a.id)) {
       seen.add(a.id);
-      out.push(a);
+      out.push(regional ? { ...a, regional: true } : a);
     }
-  }
+  });
   return out;
 }
