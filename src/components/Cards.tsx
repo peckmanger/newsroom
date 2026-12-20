@@ -108,8 +108,9 @@ export function FeedCard({ entry, readIds, onOpen, num }: { entry: Entry; readId
     <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''}`}>
       <button class="fcard-main" onClick={() => onOpen(lead)}>
         <div class="fcard-head">
-          {num ? <span class="fcard-avatar fcard-num" aria-label={`Platz ${num}`}>{num}</span> : <span class="fcard-avatar" aria-hidden="true">{initials(src?.name ?? lead.sourceId)}</span>}
+          <span class="fcard-avatar" aria-hidden="true">{initials(src?.name ?? lead.sourceId)}</span>
           <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
+          {num ? <span class="fcard-rank">Top {num}</span> : null}
           <span class="fcard-time">{timeAgo(lead.date)}</span>
         </div>
         {breaking && <div class="fcard-flag"><span class="live-dot" aria-hidden="true" />Eilmeldung</div>}

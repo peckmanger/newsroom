@@ -4,6 +4,8 @@ import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
 import { PollsSheet } from './components/Polls';
 import { UkraineSheet } from './components/Ukraine';
+import { TsTopButton, TsTopSheet } from './components/TsTop';
+import { RegionBanner } from './components/RegionBanner';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
@@ -24,7 +26,7 @@ import { isWeatherReport } from './weather';
 
 type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
-type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls';
+type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop';
 const HOUR = 60 * 60 * 1000;
 
 const sectionOf = (t: number, now: number) => {
@@ -36,7 +38,7 @@ const sectionOf = (t: number, now: number) => {
 };
 
 /** Feed: one card per story, under time headings, so each item stands apart. */
-function EntryList({ entries, readIds, onOpen, sections = true }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; sections?: boolean }) {
+function EntryList({ entries, readIds, onOpen, sections = true, ranks }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; sections?: boolean; ranks?: Map<string, number> }) {
   const now = Date.now();
   let last = '';
   return (
@@ -45,7 +47,7 @@ function EntryList({ entries, readIds, onOpen, sections = true }: { entries: Ent
         const label = sections ? sectionOf(e.lead.date, now) : '';
         const head = label !== last ? <h2 key={`h-${label}`} class="stack-head">{label}</h2> : null;
         last = label;
-        return [head, <FeedCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} />];
+        return [head, <FeedCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} num={ranks?.get(e.lead.id)} />];
       })}
     </div>
   );
@@ -71,9 +73,9 @@ function Empty({ title, text }: { title: string; text: string }) {
 
 function Segments<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div class="segments glass" role="tablist" aria-label={label}>
+    <div class={`segments glass seg-${value}`} role="tablist" aria-label={label}>
       {options.map(([v, name]) => (
-        <button key={v} role="tab" aria-selected={value === v} class={value === v ? 'on' : ''} onClick={() => onChange(v)}>{name}</button>
+        <button key={v} role="tab" aria-selected={value === v} class={`${value === v ? 'on' : ''} seg-opt-${v}`} onClick={() => onChange(v)}>{name}</button>
       ))}
     </div>
   );
@@ -128,12 +130,12 @@ export function App() {
     if (topic !== 'all' && !offeredTopics.some((t) => t.id === topic)) setTopic('all');
   }, [offeredTopics.map((t) => t.id).join()]);
 
-  // The Tagesschau homepage order (its "Top-Meldungen"), shown first in the Tagesschau tab.
+  // The Tagesschau homepage order (its "Top-Meldungen"): own page, and "Top n" marks in the feed.
   const tsTop = useMemo(
     () => visible.filter((a) => a.sourceId === 'tagesschau' && !a.regional && a.rank !== undefined).sort((a, b) => a.rank! - b.rank!).slice(0, 10),
     [visible]
   );
-  const tsTopIds = useMemo(() => new Set(tsTop.map((a) => a.id)), [tsTop]);
+  const tsRanks = useMemo(() => new Map(tsTop.map((a, i) => [a.id, i + 1])), [tsTop]);
 
   const home = useMemo(() => {
     const inTopic = (a: Article) => topic === 'all' || topicIds.get(a.id)?.includes(topic);
@@ -142,9 +144,8 @@ export function App() {
       return clustered.filter((e) => [e.lead, ...e.related].some(inTopic));
     }
     const items = (chip === 'region' ? visible.filter((a) => a.regional) : visible.filter((a) => a.sourceId === chip)).filter(inTopic);
-    const shown = chip === 'tagesschau' && topic === 'all' ? items.filter((a) => !tsTopIds.has(a.id)) : items;
-    return shown.map((lead) => ({ lead, related: [] }));
-  }, [visible, clustered, chip, topic, topicIds, tsTopIds]);
+    return items.map((lead) => ({ lead, related: [] }));
+  }, [visible, clustered, chip, topic, topicIds]);
 
   const top = useMemo(() => topEntries(clustered, 60), [clustered]);
   const regions = useMemo(() => new Map(top.map((e) => [e.lead.id, regionOf(e)])), [top]);
@@ -218,12 +219,14 @@ export function App() {
           <>
             {header('Top-News', ['globe', 'search', 'refresh'])}
             {status}
+            {tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
             <WeatherCard place={place} onOpen={() => setSheet('weather')} />
             <div class="tiles">
               <button class="tile glass" onClick={() => setSheet('ukraine')}><span class="tile-title">Krieg in der Ukraine</span><span class="muted small">Karte und Top-Meldungen</span></button>
               <button class="tile glass" onClick={() => setSheet('polls')}><span class="tile-title">Umfragen</span><span class="muted small">Bund und Länder</span></button>
             </div>
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
+            {area !== 'all' && <RegionBanner area={area} entries={topShown} />}
             {topShown.length ? (
               <StoryStack entries={topShown} readIds={readIds} onOpen={setOpen} />
             ) : top.length ? (
@@ -259,14 +262,12 @@ export function App() {
               )}
             </div>
             {status}
-            {chip === 'tagesschau' && topic === 'all' && tsTop.length > 0 && (
-              <div class="stack feed-stack">
-                <h2 class="stack-head">Top-Meldungen</h2>
-                {tsTop.map((a, i) => <FeedCard key={a.id} entry={{ lead: a, related: [] }} readIds={readIds} onOpen={setOpen} num={i + 1} />)}
-              </div>
+            {chip === 'tagesschau' && tsTop.length > 0 && (
+              <button class="ts-link glass" onClick={() => setSheet('tstop')}>
+                <span><strong>Top-Meldungen</strong> <span class="muted">der Tagesschau-Startseite</span></span><span class="chev" aria-hidden="true">›</span>
+              </button>
             )}
-            {chip === 'tagesschau' && topic === 'all' && tsTop.length > 0 && home.length > 0 && <h2 class="stack-head pad-head">Weitere Meldungen</h2>}
-            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={setOpen} /> : chip === 'tagesschau' && topic === 'all' && tsTop.length ? null : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
+            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={setOpen} ranks={tsRanks} /> : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
           </>
         )}
 
@@ -300,6 +301,7 @@ export function App() {
       {sheet === 'search' && <SearchSheet history={history} sourceIds={searchIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
       {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'tstop' && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
       {open && <Reader key={open.id} article={open} others={othersFor(open)} onClose={() => setOpen(null)} onOpen={setOpen} />}
 

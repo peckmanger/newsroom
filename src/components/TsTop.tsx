@@ -1,0 +1,51 @@
+import type { Article } from '../types';
+import { timeAgo } from '../util';
+import { IconBack } from './Icons';
+
+/** Entry on Top-News: the first headline of the Tagesschau homepage and a way in to all ten. */
+export function TsTopButton({ items, onOpen }: { items: Article[]; onOpen: () => void }) {
+  return (
+    <button class="ts-top glass" onClick={onOpen} aria-label={`Top-Meldungen der Tagesschau, ${items.length} Meldungen`}>
+      <div class="ts-top-head">
+        <span class="ts-top-kicker">Top-Meldungen · Tagesschau</span>
+        <span class="ts-top-more">{items.length} <span aria-hidden="true">›</span></span>
+      </div>
+      <ol class="ts-top-preview">
+        {items.slice(0, 3).map((a, i) => (
+          <li key={a.id}><span class="ts-top-n">{i + 1}</span><span class="ts-top-t">{a.title}</span></li>
+        ))}
+      </ol>
+    </button>
+  );
+}
+
+/** The Tagesschau homepage in its editors' order. */
+export function TsTopSheet({ items, readIds, onClose, onOpen }: { items: Article[]; readIds: string[]; onClose: () => void; onOpen: (a: Article) => void }) {
+  return (
+    <div class="reader tstop-sheet" role="dialog" aria-modal="true" aria-label="Top-Meldungen der Tagesschau">
+      <div class="reader-bar">
+        <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
+      </div>
+      <div class="reader-scroll">
+        <div class="reader-content">
+          <h1 class="globe-title">Top-Meldungen</h1>
+          <p class="muted small">Die Startseite der Tagesschau in der Reihenfolge der Redaktion.</p>
+        </div>
+        <ol class="ts-list">
+          {items.map((a, i) => (
+            <li key={a.id}>
+              <button class={`ts-item ${readIds.includes(a.id) ? 'is-read' : ''} ${a.breaking ? 'is-breaking' : ''}`} onClick={() => onOpen(a)}>
+                <span class="ts-n">{i + 1}</span>
+                <span class="ts-body">
+                  <span class="meta">{a.breaking ? <span class="dot-breaking">Eilmeldung · </span> : null}{a.topline ? `${a.topline} · ` : ''}{timeAgo(a.date)}</span>
+                  <span class="ts-title">{a.title}</span>
+                  {a.summary && <span class="fcard-sum">{a.summary}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
