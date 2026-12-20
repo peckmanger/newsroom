@@ -1,7 +1,13 @@
-import type { Article } from './types';
+import type { Article, Block } from './types';
 
 // Shapes of the Tagesschau API (https://github.com/bundesAPI/tagesschau-api), only the fields we use.
-// Only headline, teaser sentence, date and link are used; the article itself opens on tagesschau.de.
+// The list shows headline, teaser and link; the article text is loaded from `details` when opened (no images).
+interface TsContent {
+  type: string;
+  value?: string;
+  quotation?: { text?: string };
+  list?: { items?: string[] };
+}
 export interface TsItem {
   sophoraId?: string;
   externalId?: string;
@@ -12,6 +18,7 @@ export interface TsItem {
   breakingNews?: boolean;
   shareURL?: string;
   detailsweb?: string;
+  details?: string;
   type?: string;
   ressort?: string;
   tags?: { tag?: string }[];
@@ -31,7 +38,22 @@ export function mapTagesschau(item: TsItem, sourceId = 'tagesschau', rank?: numb
     breaking: !!item.breakingNews,
     categories: [item.ressort, ...(item.tags ?? []).map((t) => t.tag)].filter((c): c is string => !!c),
     rank,
+    detailsUrl: /^https:\/\/www\.tagesschau\.de\/api2u\//.test(item.details ?? '') ? item.details : undefined
   };
+}
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** Turns API content blocks into reader blocks: text, headings, quotes and lists only. */
+export function tsBlocks(content: TsContent[] | undefined): Block[] {
+  const out: Block[] = [];
+  for (const c of content ?? []) {
+    if (c.type === 'text' && c.value) out.push({ kind: 'p', html: c.value });
+    else if (c.type === 'headline' && c.value) out.push({ kind: 'h', html: c.value.replace(/<\/?h\d[^>]*>/g, '') });
+    else if (c.type === 'quotation' && c.quotation?.text) out.push({ kind: 'quote', html: escapeHtml(c.quotation.text) });
+    else if (c.type === 'list' && c.list?.items?.length) out.push({ kind: 'list', html: c.list.items.map((i) => `<li>${i}</li>`).join('') });
+  }
+  return out;
 }
 
 export function parseTagesschau(json: unknown, sourceId = 'tagesschau', regional = false): Article[] {

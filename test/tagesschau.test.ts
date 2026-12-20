@@ -40,3 +40,23 @@ describe('Tagesschau API mapping', () => {
     expect(items).toHaveLength(1);
   });
 });
+
+import { mapTagesschau as mapTs, tsBlocks } from '../src/tagesschau';
+describe('Tagesschau full text', () => {
+  it('keeps text, headings, quotes and lists, nothing else', () => {
+    const b = tsBlocks([
+      { type: 'text', value: '<strong>Berlin.</strong> Erster Absatz.' },
+      { type: 'headline', value: '<h2>Zwischentitel</h2>' },
+      { type: 'image_gallery' },
+      { type: 'quotation', quotation: { text: 'Zitat <b>x</b>' } },
+      { type: 'list', list: { items: ['eins', 'zwei'] } }
+    ] as any);
+    expect(b.map((x) => x.kind)).toEqual(['p', 'h', 'quote', 'list']);
+    expect(b[1].html).toBe('Zwischentitel');
+    expect(b[2].html).toContain('&lt;b&gt;');
+  });
+  it('only takes details addresses from the Tagesschau API', () => {
+    expect(mapTs({ title: 'a', details: 'https://www.tagesschau.de/api2u/inland/x.json' })?.detailsUrl).toBe('https://www.tagesschau.de/api2u/inland/x.json');
+    expect(mapTs({ title: 'a', details: 'https://evil.example/x.json' })?.detailsUrl).toBeUndefined();
+  });
+});
