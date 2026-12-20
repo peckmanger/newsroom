@@ -21,3 +21,5 @@ jobs:
         run: node scripts/fetch-polls.mjs dist/feeds
       - name: Check front line data
         run: node scripts/fetch-front.mjs dist/feeds
+      - name: Check energy data
+        run: node scripts/fetch-energy.mjs dist/feeds
