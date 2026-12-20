@@ -17,5 +17,3 @@ jobs:
       - run: npm run build
       - name: Check that every feed is reachable
         run: node scripts/fetch-feeds.mjs dist/feeds
-      - name: Probe feed addresses (temporary)
-        run: node scripts/probe.mjs
