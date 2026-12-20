@@ -1,4 +1,4 @@
-// Only what a headline list needs. Article text and images stay with the outlets; the app links to them.
+// Only what a headline list needs. Article text stays with the outlets; only Tagesschau text is loaded on the device when opened.
 export interface Article {
   /** Stable id: source id plus the article link or API id. */
   id: string;
@@ -15,4 +15,12 @@ export interface Article {
   rank?: number;
   /** Regional news for the chosen Bundesland. */
   regional?: boolean;
+  /** Tagesschau API address of the full text, loaded on the device when the article is opened. */
+  detailsUrl?: string;
+}
+
+/** One paragraph, heading, quote or list of a Tagesschau article. `html` is sanitised before it is shown. */
+export interface Block {
+  kind: 'p' | 'h' | 'quote' | 'list';
+  html: string;
 }

@@ -599,3 +599,11 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .fuel-tabs { position: static; margin: 6px 0 10px; }
 .fuel-bar { background: #0f766e; }
 .reader .fuel-tabs, .reader .polls-tabs { position: relative; top: auto; }
+
+/* Tagesschau full text */
+.article-body { margin: 6px 0 18px; color: var(--ink); }
+.article-body p { margin: 0 0 1em; }
+.article-body h2 { font-size: 1.12em; margin: 1.3em 0 0.4em; }
+.article-body blockquote { margin: 1em 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--ink); font-style: italic; color: var(--body); }
+.article-body ul { margin: 0 0 1em; padding-left: 1.2em; }
+.article-body a { color: var(--link); }

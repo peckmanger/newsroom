@@ -2,8 +2,8 @@ import { get, set } from 'idb-keyval';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseFeed } from './rss';
 import { SOURCES, type Source } from './sources';
-import { parseTagesschau } from './tagesschau';
-import type { Article } from './types';
+import { parseTagesschau, tsBlocks } from './tagesschau';
+import type { Article, Block } from './types';
 
 /** Never refetch a source more often than this. */
 const MIN_INTERVAL = 2 * 60 * 1000;
@@ -175,4 +175,13 @@ export function useFeeds(sourceIds: string[], proxyUrl: string, region: number):
   const times = sourceIds.map((id) => data[id]?.at).filter((t): t is number => !!t);
   const fromCopy = sourceIds.some((id) => data[id]?.via === 'copy');
   return { articles, loading, errors, online, fromCopy, updatedAt: times.length ? Math.max(...times) : null, refresh };
+}
+
+/** Loads the text of a Tagesschau article on the device (text only, no images). */
+export async function loadTagesschauText(article: Article, rawProxy: string): Promise<Block[] | undefined> {
+  if (!article.detailsUrl) return undefined;
+  const proxyUrl = cleanProxy(rawProxy);
+  const urls = proxyUrl ? [article.detailsUrl, viaProxy(proxyUrl, article.detailsUrl)] : [article.detailsUrl];
+  const { value } = await firstParsed(urls, (t) => tsBlocks(JSON.parse(t).content));
+  return value.length ? value : undefined;
 }

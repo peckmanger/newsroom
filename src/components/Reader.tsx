@@ -1,19 +1,48 @@
+import DOMPurify from 'dompurify';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { loadTagesschauText } from '../feeds';
 import { sourceById } from '../sources';
 import { store, useStore } from '../storage';
-import type { Article } from '../types';
+import type { Article, Block } from '../types';
 import { timeAgo } from '../util';
 import { IconBack, IconBookmark, IconExternal, IconShare } from './Icons';
 
+const clean = (html: string) => DOMPurify.sanitize(html, { ALLOWED_TAGS: ['p', 'a', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'br'], ALLOWED_ATTR: ['href'] });
+
+function BlockView({ b }: { b: Block }) {
+  const html = { __html: clean(b.html) };
+  if (b.kind === 'h') return <h2 dangerouslySetInnerHTML={html} />;
+  if (b.kind === 'quote') return <blockquote dangerouslySetInnerHTML={html} />;
+  if (b.kind === 'list') return <ul dangerouslySetInnerHTML={html} />;
+  return <p class="block" dangerouslySetInnerHTML={html} />;
+}
+
 /**
- * Preview of one story: headline, the outlet's own teaser and a link to the full article on the
- * outlet's site. The app never shows article text or images, which belong to the outlets.
+ * One story: headline, teaser and a link to the outlet. Tagesschau articles also show their text,
+ * loaded on the device from the Tagesschau API when opened (text only, no images). Other outlets
+ * stay at headline, teaser and link.
  */
 export function Reader({ article, others = [], onClose, onOpen }: { article: Article; others?: Article[]; onClose: () => void; onOpen?: (a: Article) => void }) {
   const source = sourceById(article.sourceId);
   const saved = useStore(() => store.saved().some((s) => s.id === article.id));
 
   useEffect(() => store.markRead(article.id), [article.id]);
+
+  const proxyUrl = useStore(() => store.settings().proxyUrl);
+  const [body, setBody] = useState<Block[] | null | undefined>(article.detailsUrl ? undefined : null);
+  useEffect(() => {
+    if (!article.detailsUrl) return setBody(null);
+    setBody(undefined);
+    let live = true;
+    loadTagesschauText(article, proxyUrl).then((b) => live && setBody(b ?? null)).catch(() => live && setBody(null));
+    return () => { live = false; };
+  }, [article.id]);
+
+  // Links inside the text open in a new tab instead of replacing the app.
+  const onBodyClick = (e: MouseEvent) => {
+    const a = (e.target as HTMLElement).closest('a');
+    if (a?.href) { e.preventDefault(); window.open(a.href, '_blank', 'noopener'); }
+  };
 
   // Swipe from the left edge to go back, like a native iOS screen.
   const [dx, setDx] = useState(0);
@@ -83,9 +112,11 @@ export function Reader({ article, others = [], onClose, onOpen }: { article: Art
           </div>
           {article.topline && <div class="topline">{article.topline}</div>}
           <h1>{article.title}</h1>
-          {article.summary && <p class="lead">{article.summary}</p>}
+          {article.summary && !body && <p class="lead">{article.summary}</p>}
+          {body === undefined && <p class="muted">Text wird geladen …</p>}
+          {body && <div class="article-body" onClick={onBodyClick}>{body.map((b, i) => <BlockView key={i} b={b} />)}</div>}
           <a class="read-on" href={article.link} target="_blank" rel="noopener">
-            Artikel bei {source?.name ?? 'der Quelle'} lesen <IconExternal />
+            {body ? `Bei ${source?.name ?? 'der Quelle'} öffnen, mit Bildern und Videos` : `Artikel bei ${source?.name ?? 'der Quelle'} lesen`} <IconExternal />
           </a>
           {others.length > 0 && (
             <section class="perspectives">
@@ -100,7 +131,7 @@ export function Reader({ article, others = [], onClose, onOpen }: { article: Art
               ))}
             </section>
           )}
-          <p class="muted small credit">Überschrift und Anriss: {source?.name}. Der vollständige Artikel erscheint auf der Seite der Redaktion.</p>
+          <p class="muted small credit">{body ? `Text: ${source?.name ?? 'tagesschau.de'}, geladen über die Tagesschau-Schnittstelle.` : `Überschrift und Anriss: ${source?.name}. Der vollständige Artikel erscheint auf der Seite der Redaktion.`}</p>
         </div>
       </article>
     </div>
