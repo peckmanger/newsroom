@@ -2,8 +2,8 @@ import { get, set } from 'idb-keyval';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { parseFeed } from './rss';
 import { SOURCES, type Source } from './sources';
-import { parseTagesschau, tsBlocks } from './tagesschau';
-import type { Article, Block } from './types';
+import { parseTagesschau } from './tagesschau';
+import type { Article } from './types';
 
 /** Never refetch a source more often than this. */
 const MIN_INTERVAL = 2 * 60 * 1000;
@@ -17,13 +17,28 @@ interface CacheEntry {
   via: 'live' | 'copy';
 }
 
-// The last loaded feeds live in IndexedDB, full text included, so the app works offline.
+// The last loaded headlines live in IndexedDB, so the app works offline.
 const cacheKey = (id: string) => `feed:${id}`;
 /** IndexedDB can stall on some Safari versions; never let it hold up loading for long. */
 const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T | undefined> =>
   Promise.race([p.catch(() => undefined), new Promise<undefined>((r) => setTimeout(() => r(undefined), ms))]);
 const readCache = (id: string) => withTimeout(get<CacheEntry>(cacheKey(id)), 1500);
 const writeCache = (id: string, entry: CacheEntry) => set(cacheKey(id), { ...entry, articles: entry.articles.slice(0, 80) }).catch(() => undefined);
+
+/**
+ * Returns the proxy address if it looks like one (an https address with no path or query, such as
+ * https://newsroom-proxy.name.workers.dev), otherwise ''. A feed or news-site address pasted into
+ * the setting by mistake is ignored instead of breaking every feed.
+ */
+export function cleanProxy(value: string): string {
+  try {
+    const u = new URL(value.trim());
+    if (u.protocol !== 'https:' || (u.pathname !== '/' && u.pathname !== '') || u.search) return '';
+    return u.origin + '/';
+  } catch {
+    return '';
+  }
+}
 
 function viaProxy(proxyUrl: string, target: string): string {
   const u = new URL(proxyUrl);
@@ -37,12 +52,15 @@ async function get200(url: string): Promise<string> {
   return res.text();
 }
 
-/** Tries each address in turn and returns the first that answers. */
-async function firstOk(urls: string[]): Promise<{ text: string; url: string }> {
+/**
+ * Tries each address in turn and returns the first answer that also parses. A wrong proxy or a
+ * page that is not a feed therefore falls through to the next address instead of failing.
+ */
+async function firstParsed<T>(urls: string[], parse: (text: string) => T): Promise<{ value: T; url: string }> {
   let lastError: unknown;
   for (const url of urls) {
     try {
-      return { text: await get200(url), url };
+      return { value: parse(await get200(url)), url };
     } catch (e) {
       lastError = e;
     }
@@ -53,17 +71,17 @@ async function firstOk(urls: string[]): Promise<{ text: string; url: string }> {
 /** The copy of a feed that GitHub Actions saves with every deploy (see scripts/fetch-feeds.mjs). */
 const copyUrl = (id: string) => `${import.meta.env.BASE_URL}feeds/${id}.xml`;
 
-export async function fetchSource(source: Source, proxyUrl: string, region: number): Promise<{ articles: Article[]; via: CacheEntry['via'] }> {
+export async function fetchSource(source: Source, rawProxy: string, region: number): Promise<{ articles: Article[]; via: CacheEntry['via'] }> {
+  const proxyUrl = cleanProxy(rawProxy);
   if (source.kind === 'tagesschau') {
     // The Tagesschau API allows direct reads from the browser.
     const urls = (u: string) => (proxyUrl ? [u, viaProxy(proxyUrl, u)] : [u]);
-    const home = await firstOk(urls(source.url));
-    const articles = parseTagesschau(JSON.parse(home.text), source.id);
+    const { value: articles } = await firstParsed(urls(source.url), (t) => parseTagesschau(JSON.parse(t), source.id));
     if (region > 0) {
       try {
-        const reg = await firstOk(urls(`https://www.tagesschau.de/api2u/news/?regions=${region}`));
+        const { value: regional } = await firstParsed(urls(`https://www.tagesschau.de/api2u/news/?regions=${region}`), (t) => parseTagesschau(JSON.parse(t), source.id, true));
         const ids = new Set(articles.map((a) => a.id));
-        articles.push(...parseTagesschau(JSON.parse(reg.text), source.id, true).filter((a) => !ids.has(a.id)));
+        articles.push(...regional.filter((a) => !ids.has(a.id)));
       } catch {
         // Regional news are a bonus; the homepage still shows.
       }
@@ -73,17 +91,8 @@ export async function fetchSource(source: Source, proxyUrl: string, region: numb
   // Order: your own proxy (live), then the copy on GitHub Pages, then the outlet directly
   // (which most outlets block in the browser).
   const urls = [...(proxyUrl ? [viaProxy(proxyUrl, source.url)] : []), copyUrl(source.id), source.url];
-  const { text, url } = await firstOk(urls);
-  return { articles: parseFeed(text, source.id), via: url === copyUrl(source.id) ? 'copy' : 'live' };
-}
-
-/** Loads the full text of a Tagesschau article whose copy has none. */
-export async function loadBody(article: Article, proxyUrl: string): Promise<Block[] | undefined> {
-  if (article.body?.length) return article.body;
-  if (!article.detailsUrl) return undefined;
-  const { text } = await firstOk(proxyUrl ? [article.detailsUrl, viaProxy(proxyUrl, article.detailsUrl)] : [article.detailsUrl]);
-  const blocks = tsBlocks(JSON.parse(text).content);
-  return blocks.length ? blocks : undefined;
+  const { value: articles, url } = await firstParsed(urls, (t) => parseFeed(t, source.id));
+  return { articles, via: url === copyUrl(source.id) ? 'copy' : 'live' };
 }
 
 export interface FeedState {

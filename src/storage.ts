@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
+import { cleanProxy } from './feeds';
 import { SOURCES } from './sources';
 import type { Article } from './types';
+import type { Place } from './weather';
 
 // Everything personal lives in this browser's localStorage. Nothing leaves the device.
 
@@ -19,6 +21,8 @@ export interface Settings {
   mutedWords: string[];
   /** Bundesland for Tagesschau regional news (1 to 16), 0 for none. */
   region: number;
+  /** Place for the weather; null means the capital of the chosen Bundesland (or Berlin). */
+  weatherPlace: Place | null;
 }
 
 const defaults = (): Settings => {
@@ -31,7 +35,8 @@ const defaults = (): Settings => {
     proxyUrl: import.meta.env.VITE_PROXY_URL ?? '',
     muteSport: false,
     mutedWords: [],
-    region: 0
+    region: 0,
+    weatherPlace: null
   };
 };
 
@@ -60,6 +65,7 @@ export const store = {
   settings: (): Settings => {
     const s = { ...defaults(), ...load<Partial<Settings>>(KEYS.settings, {}) };
     if (!s.proxyUrl) s.proxyUrl = import.meta.env.VITE_PROXY_URL ?? '';
+    s.proxyUrl = cleanProxy(s.proxyUrl);
     return s;
   },
   setSettings: (patch: Partial<Settings>) => save(KEYS.settings, { ...store.settings(), ...patch }),

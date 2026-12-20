@@ -17,23 +17,17 @@ export function stripHtml(html: string): string {
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-function imageOf(item: Element, html: string): string | undefined {
-  for (const name of ['media:content', 'media:thumbnail', 'enclosure']) {
-    for (const el of Array.from(item.getElementsByTagName(name))) {
-      const url = el.getAttribute('url');
-      const type = el.getAttribute('type') ?? '';
-      const medium = el.getAttribute('medium') ?? '';
-      if (url && (name !== 'enclosure' || type.startsWith('image')) && (!medium || medium === 'image')) return url;
-    }
-  }
-  const m = html.match(/<img[^>]+src="([^"]+)"/i);
-  return m?.[1];
+/** Cuts text at a word boundary so teasers stay short. */
+export function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 20)).trim()} …`;
 }
 
-/** Parses RSS 2.0, RSS 1.0 (RDF) and Atom into articles. Full text is kept when the feed carries enough of it. */
+/** Parses RSS 2.0, RSS 1.0 (RDF) and Atom into articles. Only headline, short teaser, date, link and categories are kept. */
 export function parseFeed(xml: string, sourceId: string): Article[] {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('Feed konnte nicht gelesen werden');
+  if (doc.getElementsByTagName('parsererror').length || !['rss', 'feed', 'RDF'].includes(doc.documentElement?.localName ?? '')) throw new Error('Kein Feed');
   const items = [...Array.from(doc.getElementsByTagName('item')), ...Array.from(doc.getElementsByTagName('entry'))];
   const out: Article[] = [];
   for (const [rank, item] of items.entries()) {
@@ -44,9 +38,7 @@ export function parseFeed(xml: string, sourceId: string): Article[] {
     const dateText = textOf(child(item, ['pubDate', 'published', 'updated', 'dc:date']));
     const date = Date.parse(dateText) || Date.now();
     const descHtml = textOf(child(item, ['description', 'summary']));
-    const contentHtml = textOf(child(item, ['content:encoded', 'content']));
-    const summary = stripHtml(descHtml).slice(0, 400);
-    const full = contentHtml && stripHtml(contentHtml).length > 1200 ? contentHtml : '';
+    const summary = shorten(stripHtml(descHtml), 240);
     out.push({
       id: `${sourceId}:${link}`,
       sourceId,
@@ -54,8 +46,6 @@ export function parseFeed(xml: string, sourceId: string): Article[] {
       summary: summary || undefined,
       link,
       date,
-      image: imageOf(item, contentHtml || descHtml),
-      body: full ? [{ kind: 'p', html: full }] : undefined,
       categories: Array.from(item.getElementsByTagName('category')).map((c) => textOf(c)).filter(Boolean),
       rank
     });
