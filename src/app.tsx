@@ -126,6 +126,13 @@ export function App() {
     if (topic !== 'all' && !offeredTopics.some((t) => t.id === topic)) setTopic('all');
   }, [offeredTopics.map((t) => t.id).join()]);
 
+  // The Tagesschau homepage order (its "Top-Meldungen"), shown first in the Tagesschau tab.
+  const tsTop = useMemo(
+    () => visible.filter((a) => a.sourceId === 'tagesschau' && !a.regional && a.rank !== undefined).sort((a, b) => a.rank! - b.rank!).slice(0, 10),
+    [visible]
+  );
+  const tsTopIds = useMemo(() => new Set(tsTop.map((a) => a.id)), [tsTop]);
+
   const home = useMemo(() => {
     const inTopic = (a: Article) => topic === 'all' || topicIds.get(a.id)?.includes(topic);
     if (chip === 'all') {
@@ -133,8 +140,9 @@ export function App() {
       return clustered.filter((e) => [e.lead, ...e.related].some(inTopic));
     }
     const items = (chip === 'region' ? visible.filter((a) => a.regional) : visible.filter((a) => a.sourceId === chip)).filter(inTopic);
-    return items.map((lead) => ({ lead, related: [] }));
-  }, [visible, clustered, chip, topic, topicIds]);
+    const shown = chip === 'tagesschau' && topic === 'all' ? items.filter((a) => !tsTopIds.has(a.id)) : items;
+    return shown.map((lead) => ({ lead, related: [] }));
+  }, [visible, clustered, chip, topic, topicIds, tsTopIds]);
 
   const top = useMemo(() => topEntries(clustered, 60), [clustered]);
   const regions = useMemo(() => new Map(top.map((e) => [e.lead.id, regionOf(e)])), [top]);
@@ -245,7 +253,14 @@ export function App() {
               )}
             </div>
             {status}
-            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={setOpen} /> : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
+            {chip === 'tagesschau' && topic === 'all' && tsTop.length > 0 && (
+              <div class="stack feed-stack">
+                <h2 class="stack-head">Top-Meldungen</h2>
+                {tsTop.map((a, i) => <FeedCard key={a.id} entry={{ lead: a, related: [] }} readIds={readIds} onOpen={setOpen} num={i + 1} />)}
+              </div>
+            )}
+            {chip === 'tagesschau' && topic === 'all' && tsTop.length > 0 && home.length > 0 && <h2 class="stack-head pad-head">Weitere Meldungen</h2>}
+            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={setOpen} /> : chip === 'tagesschau' && topic === 'all' && tsTop.length ? null : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
           </>
         )}
 

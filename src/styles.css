@@ -373,3 +373,5 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .tab-feed .topic.on { background: var(--ink); }
 /* Inner surfaces on cards, visible in light and dark */
 .fcard-tag, .fcard-avatar, .story-more { background: color-mix(in srgb, var(--ink) 7%, var(--story)); }
+.fcard-num { background: var(--ink) !important; color: var(--bg); font-size: 13px; }
+.pad-head { margin: 14px 20px -6px; }
