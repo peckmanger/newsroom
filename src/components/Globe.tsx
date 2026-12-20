@@ -25,7 +25,7 @@ async function loadShapes(): Promise<{ geo: GeoLib; shapes: Shapes }> {
 }
 
 /** Side view: where today's stories happen, as dots on a globe you can turn. */
-export function GlobeSheet({ articles, onClose, onOpen }: { articles: Article[]; onClose: () => void; onOpen: (a: Article) => void }) {
+export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles: Article[]; onClose: () => void; onOpen: (a: Article) => void; onUkraine?: () => void }) {
   const [lib, setLib] = useState<{ geo: GeoLib; shapes: Shapes } | null>(null);
   const [rot, setRot] = useState<[number, number]>([-10, -35]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -141,6 +141,12 @@ export function GlobeSheet({ articles, onClose, onOpen }: { articles: Article[];
             </svg>
           </div>
 
+          {onUkraine && (
+            <button class="tile glass ua-tile" onClick={onUkraine}>
+              <span class="tile-title">Krieg in der Ukraine</span>
+              <span class="muted small">Frontverlauf und Top-Meldungen</span>
+            </button>
+          )}
           {picked ? (
             <section class="wx-panel glass globe-list">
               <div class="globe-list-head">

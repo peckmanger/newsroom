@@ -8,6 +8,8 @@ A calm, ad-free news reader for iPhone, built as a Progressive Web App and hoste
 
 - **Top-News:** the most important stories right now, as one card per story with the other outlets' versions inside. Switch between Alle, Deutschland, Europa and International (sorted by the countries a story mentions).
 - **Globus:** a side view (globe button on Top-News) with dots where the last 24 hours' stories happen. Turn it with a finger, tap a dot for its headlines.
+- **Krieg in der Ukraine:** own map of Russian-controlled and contested places (VIINA data, updated daily), top stories on Ukraine, links to DeepStateMap and ISW. Opens from a tile on Top-News and from the globe.
+- **Umfragen:** own charts of the poll average and the single polls for the Bundestag and every Landtag (DAWUM data).
 - **Suche:** headlines of all sources from the last seven days (search button in the header).
 - **Mehrere Perspektiven:** the preview lists how other outlets report the same story.
 - **Themen:** Politik, Wirtschaft, Tech, Wissen, Kultur and Sport as filters in the feed; choose which ones in the settings.
@@ -88,6 +90,8 @@ The app is public, so it only shows what a link list needs and leaves the journa
 - The feed copies under `feeds/` hold only those fields for each item, with the outlet named as the source and a note that all rights stay with it.
 - The Tagesschau API is for private, non-commercial use and asks for at most 60 calls an hour; the app refreshes it at most every four minutes.
 - AP closed its own RSS feeds in 2024; the app reads AP's verified Flipboard account instead.
+- Front line: [VIINA](https://github.com/zhukovyuri/VIINA) (Zhukov, University of Michigan), territorial control by populated place, Open Database License. The deploy job turns it into a coarse grid (`feeds/front.json`, ODbL as well) at most twice a day; place coordinates in `scripts/data/ua-places.csv` come from GeoNames (CC BY 4.0) via VIINA. DeepStateMap and ISW maps are only linked: their terms do not allow redrawing them.
+- Polls: [dawum.de](https://dawum.de/), Open Database License; `feeds/polls.json` is a summary of it, credited in the app.
 - The globe uses Natural Earth map data (public domain) via `world-atlas`.
 - Weather data: [Open-Meteo.com](https://open-meteo.com/) under CC BY 4.0, credited in the app.
 

@@ -17,3 +17,7 @@ jobs:
       - run: npm run build
       - name: Check that every feed is reachable
         run: node scripts/fetch-feeds.mjs dist/feeds
+      - name: Check polls
+        run: node scripts/fetch-polls.mjs dist/feeds
+      - name: Check front line data
+        run: node scripts/fetch-front.mjs dist/feeds
