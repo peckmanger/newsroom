@@ -24,6 +24,14 @@ const BY_LENGTH = [...BUNDESLAENDER].sort((a, b) => b.length - a.length);
 export const stateName = (p: Pick<Parliament, 'name' | 'shortcut'>) =>
   BY_LENGTH.find((b) => p.shortcut === b || p.name === b) ?? BY_LENGTH.find((b) => p.name.includes(b) || p.shortcut.startsWith(b));
 
+const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}/.test(s);
+/** Next election date: DAWUM only names the election, so dates come from the confirmed list in elections.ts. */
+export function nextElection(p: Parliament): string | undefined {
+  if (isDate(p.election) && Date.parse(p.election) > Date.now()) return p.election;
+  const land = stateName(p);
+  return ELECTIONS.find((e) => (land ? e.parliament === land : e.kind === 'bund' && /bundestag/i.test(p.name)) && Date.parse(e.date) > Date.now() - 86400000)?.date;
+}
+
 let cache: Promise<Polls | null> | null = null;
 export const loadPolls = () => (cache ??= fetch(`${import.meta.env.BASE_URL}feeds/polls.json`).then((r) => (r.ok ? r.json() : null)).catch(() => ((cache = null), null)));
 
@@ -127,7 +135,7 @@ export function ParliamentView({ p, seats, title }: { p: Parliament; seats?: num
         <Bars results={p.average} />
         <p class="muted small">
           Mittel der jeweils neuesten Umfrage von {p.polls} {p.polls === 1 ? 'Institut' : 'Instituten'} (neueste vom {day(p.newest)}).
-          {p.election ? ` Nächste Wahl: ${longDay(p.election)}.` : ''}
+          {nextElection(p) ? ` Nächste Wahl: ${longDay(nextElection(p)!)}.` : ''}
         </p>
       </section>
       <section class="wx-panel glass">
@@ -162,7 +170,7 @@ export function PollsSheet({ region, onClose }: { region: number; onClose: () =>
   const bund = data?.parliaments.find((p) => /bundestag/i.test(p.name));
   const eu = data?.parliaments.find((p) => /europ/i.test(p.name));
   const lands = useMemo(() => new Map((data?.parliaments ?? []).flatMap((p) => { const n = stateName(p); return n ? [[n, p] as const] : []; })), [data]);
-  const upcoming = [...lands.values()].filter((p) => p.election && new Date(p.election).getTime() > Date.now()).sort((a, b) => a.election.localeCompare(b.election));
+  const upcoming = ELECTIONS.filter((e) => e.kind === 'land' && e.parliament && Date.parse(e.date) > Date.now() - 86400000);
   const abroad = ELECTIONS.filter((e) => e.kind === 'national' && new Date(e.date).getTime() > Date.now() - 86400000);
 
   return (
@@ -194,9 +202,10 @@ export function PollsSheet({ region, onClose }: { region: number; onClose: () =>
               {upcoming.length > 0 && (
                 <section class="wx-panel glass">
                   <h2 class="group-title">Nächste Landtagswahlen</h2>
-                  {upcoming.slice(0, 6).map((p) => (
-                    <button key={p.id} class="globe-row poll-next" onClick={() => setState(stateName(p)!)}>
-                      <span>{stateName(p)}</span><span class="muted">{longDay(p.election)}</span>
+                  {upcoming.slice(0, 6).map((e) => (
+                    <button key={e.id} class="globe-row poll-next" onClick={() => setState(e.parliament!)}>
+                      <span class="flag-dot" style={{ background: `linear-gradient(90deg, ${e.colors.join(', ')})` }} />
+                      <span class="grow">{e.parliament}</span><span class="muted">{longDay(e.date)}</span>
                     </button>
                   ))}
                 </section>
