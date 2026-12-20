@@ -99,7 +99,7 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
 const initials = (name: string) => name.replace(/^(The|Le|Die|Der)\s+/i, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 /** Feed card: source and time on top, headline, two lines of teaser, other outlets as small tags. */
-export function FeedCard({ entry, readIds, onOpen }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void }) {
+export function FeedCard({ entry, readIds, onOpen, num }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number }) {
   const { lead, related } = entry;
   const src = sourceById(lead.sourceId);
   const breaking = [lead, ...related].some((a) => a.breaking);
@@ -108,7 +108,7 @@ export function FeedCard({ entry, readIds, onOpen }: { entry: Entry; readIds: st
     <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''}`}>
       <button class="fcard-main" onClick={() => onOpen(lead)}>
         <div class="fcard-head">
-          <span class="fcard-avatar" aria-hidden="true">{initials(src?.name ?? lead.sourceId)}</span>
+          {num ? <span class="fcard-avatar fcard-num" aria-label={`Platz ${num}`}>{num}</span> : <span class="fcard-avatar" aria-hidden="true">{initials(src?.name ?? lead.sourceId)}</span>}
           <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
           <span class="fcard-time">{timeAgo(lead.date)}</span>
         </div>
