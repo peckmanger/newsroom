@@ -492,3 +492,52 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .ua-sheet .wx-panel { background: #191a13; border: 1px solid #33352a; box-shadow: none; }
 .ua-sheet .ua-link { color: var(--ink); border-top-color: #33352a; }
 .ua-sheet .eyebrow { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.04em; }
+
+/* Polls: tabs, Länder map, hemicycle */
+.polls-sheet { background: radial-gradient(120% 40% at 50% 0%, color-mix(in srgb, #7c3aed 14%, var(--group)) 0%, var(--group) 70%); }
+.polls-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #7c3aed; }
+:root[data-theme='dark'] .polls-kicker { color: #b79bff; }
+@media (prefers-color-scheme: dark) { :root[data-theme='system'] .polls-kicker { color: #b79bff; } }
+.polls-tabs { margin: 8px 0 14px; }
+.polls-tabs.seg-bund button.on { background: linear-gradient(90deg, #1a1a1a 0 33%, #dd0000 33% 66%, #ffce00 66%) bottom / 100% 4px no-repeat, var(--story); color: var(--ink); }
+.polls-tabs.seg-laender button.on { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff; }
+.polls-tabs.seg-europa button.on { background: #003399; color: #ffcc00; }
+.states-map { display: block; width: 100%; max-width: 340px; height: auto; margin: 4px auto 6px; }
+.state { stroke: var(--story); stroke-width: 1.2; stroke-linejoin: round; cursor: pointer; transition: fill-opacity 0.2s; }
+.state:active { fill-opacity: 1; }
+.state-sel { fill: none; stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 2px rgba(0,0,0,0.7)); stroke-linejoin: round; pointer-events: none; }
+.hemi svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
+.hemi-total { text-anchor: middle; font-size: 22px; font-weight: 800; fill: var(--ink); }
+.hemi-sub { text-anchor: middle; font-size: 7px; fill: var(--muted); }
+.hemi-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin: 8px 0 2px; font-weight: 600; }
+.hemi-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 5px; margin-right: 5px; }
+.poll-next { display: flex; gap: 10px; align-items: center; justify-content: space-between; width: 100%; }
+.flag-dot { flex-shrink: 0; width: 22px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+
+/* Election banner and page, in the flag colours */
+.election-banner { position: relative; display: flex; width: calc(100% - 32px); margin: 10px 16px 0; padding: 0; border-radius: 22px; overflow: hidden; text-align: left; color: #fff; min-height: 128px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
+.eb-flag { position: absolute; inset: 0; background: var(--flag); }
+.eb-flag::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 10, 16, 0.86) 0%, rgba(8, 10, 16, 0.62) 55%, rgba(8, 10, 16, 0.2) 100%); }
+.eb-body { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
+.eb-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.92; }
+.eb-live { width: 8px; height: 8px; border-radius: 4px; background: #ff3b30; box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); animation: eb-pulse 1.6s infinite; }
+@keyframes eb-pulse { 70% { box-shadow: 0 0 0 8px rgba(255, 59, 48, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); } }
+@media (prefers-reduced-motion: reduce) { .eb-live { animation: none; } }
+.eb-title { font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -0.015em; }
+.eb-sub { font-size: 13px; opacity: 0.85; }
+.eb-cta { align-self: flex-start; margin-top: 6px; padding: 4px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); font-size: 13px; font-weight: 700; }
+.election-sheet { background: var(--group); }
+.election-hero { position: relative; color: #fff; }
+.election-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 10, 16, 0.55) 0%, rgba(8, 10, 16, 0.8) 100%); }
+.election-hero-in { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 70px) 20px 22px; }
+.election-hero h1 { margin: 6px 0 4px; font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; }
+.muted-on-flag { opacity: 0.8; font-size: 14px; }
+.el-link { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.el-link:first-of-type { border-top: 0; }
+.poll-next .muted { white-space: nowrap; font-size: 14px; }
+.poll-next .grow { line-height: 1.3; }
+.polls-tabs { position: static; }
+/* Union black that still reads on dark backgrounds */
+:root { --union: #2b2b2b; }
+@media (prefers-color-scheme: dark) { :root[data-theme='system'] { --union: #9a9aa2; } }
+:root[data-theme='dark'] { --union: #9a9aa2; }
