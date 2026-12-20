@@ -1,5 +1,5 @@
 import { get, set } from 'idb-keyval';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseFeed } from './rss';
 import { SOURCES, type Source } from './sources';
 import { parseTagesschau } from './tagesschau';
@@ -91,7 +91,8 @@ export async function fetchSource(source: Source, rawProxy: string, region: numb
   // Order: your own proxy (live), then the copy on GitHub Pages, then the outlet directly
   // (which most outlets block in the browser).
   const urls = [...(proxyUrl ? [viaProxy(proxyUrl, source.url)] : []), copyUrl(source.id), source.url];
-  const { value: articles, url } = await firstParsed(urls, (t) => parseFeed(t, source.id));
+  const { value: parsed, url } = await firstParsed(urls, (t) => parseFeed(t, source.id));
+  const articles = source.breaking ? parsed.map((a) => ({ ...a, breaking: true })) : parsed;
   return { articles, via: url === copyUrl(source.id) ? 'copy' : 'live' };
 }
 
@@ -169,7 +170,8 @@ export function useFeeds(sourceIds: string[], proxyUrl: string, region: number):
     };
   }, [refresh]);
 
-  const articles = sourceIds.flatMap((id) => data[id]?.articles ?? []).sort((a, b) => b.date - a.date);
+  // Same array until the data changes, so effects and memos downstream do not rerun on every render.
+  const articles = useMemo(() => sourceIds.flatMap((id) => data[id]?.articles ?? []).sort((a, b) => b.date - a.date), [data, key]);
   const times = sourceIds.map((id) => data[id]?.at).filter((t): t is number => !!t);
   const fromCopy = sourceIds.some((id) => data[id]?.via === 'copy');
   return { articles, loading, errors, online, fromCopy, updatedAt: times.length ? Math.max(...times) : null, refresh };

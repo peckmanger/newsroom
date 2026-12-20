@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { cleanProxy } from './feeds';
-import { SOURCES } from './sources';
+import { LANGUAGES, SOURCES, SOURCES_VERSION } from './sources';
 import type { Article } from './types';
 import type { Place } from './weather';
 
@@ -23,20 +23,29 @@ export interface Settings {
   region: number;
   /** Place for the weather; null means the capital of the chosen Bundesland (or Berlin). */
   weatherPlace: Place | null;
+  /** Topic sections offered as filters in the feed. */
+  topics: string[];
+  /** Languages of the sources to show. */
+  languages: string[];
+  /** Which set of default sources this person has seen (see SOURCES_VERSION). */
+  sourcesVersion: number;
 }
 
 const defaults = (): Settings => {
   const on = SOURCES.filter((s) => s.defaultOn).map((s) => s.id);
   return {
     homeSources: on,
-    tabSources: on,
+    tabSources: on.filter((id) => !SOURCES.find((x) => x.id === id)?.breaking),
     theme: 'system',
     textSize: 'm',
     proxyUrl: import.meta.env.VITE_PROXY_URL ?? '',
     muteSport: false,
     mutedWords: [],
     region: 0,
-    weatherPlace: null
+    weatherPlace: null,
+    languages: [...LANGUAGES],
+    topics: ['politik', 'wirtschaft', 'tech', 'wissen', 'kultur', 'sport'],
+    sourcesVersion: SOURCES_VERSION
   };
 };
 
@@ -63,7 +72,17 @@ function save(key: string, value: unknown) {
 
 export const store = {
   settings: (): Settings => {
-    const s = { ...defaults(), ...load<Partial<Settings>>(KEYS.settings, {}) };
+    const stored = load<Partial<Settings>>(KEYS.settings, {});
+    const s = { ...defaults(), ...stored };
+    // Settings saved before version 4 have no sourcesVersion: switch on the sources added since then, once.
+    const seen = stored.sourcesVersion ?? (stored.homeSources ? 3 : SOURCES_VERSION);
+    if (seen < SOURCES_VERSION) {
+      const added = SOURCES.filter((x) => x.defaultOn && (x.since ?? 0) > seen).map((x) => x.id);
+      s.homeSources = [...new Set([...s.homeSources, ...added])];
+      s.tabSources = [...new Set([...s.tabSources, ...added.filter((id) => !SOURCES.find((x) => x.id === id)?.breaking)])];
+      s.sourcesVersion = SOURCES_VERSION;
+      try { localStorage.setItem(KEYS.settings, JSON.stringify(s)); } catch { /* keep in memory */ }
+    }
     if (!s.proxyUrl) s.proxyUrl = import.meta.env.VITE_PROXY_URL ?? '';
     s.proxyUrl = cleanProxy(s.proxyUrl);
     return s;

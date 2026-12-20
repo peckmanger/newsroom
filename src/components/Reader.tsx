@@ -9,7 +9,7 @@ import { IconBack, IconBookmark, IconExternal, IconShare } from './Icons';
  * Preview of one story: headline, the outlet's own teaser and a link to the full article on the
  * outlet's site. The app never shows article text or images, which belong to the outlets.
  */
-export function Reader({ article, onClose }: { article: Article; onClose: () => void }) {
+export function Reader({ article, others = [], onClose, onOpen }: { article: Article; others?: Article[]; onClose: () => void; onOpen?: (a: Article) => void }) {
   const source = sourceById(article.sourceId);
   const saved = useStore(() => store.saved().some((s) => s.id === article.id));
 
@@ -87,6 +87,19 @@ export function Reader({ article, onClose }: { article: Article; onClose: () => 
           <a class="read-on" href={article.link} target="_blank" rel="noopener">
             Artikel bei {source?.name ?? 'der Quelle'} lesen <IconExternal />
           </a>
+          {others.length > 0 && (
+            <section class="perspectives">
+              <h2 class="group-title">{others.length === 1 ? 'Eine weitere Perspektive' : `${others.length} weitere Perspektiven`}</h2>
+              <p class="muted small">So berichten andere Redaktionen über dieselbe Geschichte.</p>
+              {others.map((o) => (
+                <button key={o.id} class="perspective" onClick={() => onOpen?.(o)}>
+                  <span class="meta">{sourceById(o.sourceId)?.name} · {timeAgo(o.date)}</span>
+                  <span class="perspective-title">{o.title}</span>
+                  {o.summary && <span class="perspective-sum">{o.summary}</span>}
+                </button>
+              ))}
+            </section>
+          )}
           <p class="muted small credit">Überschrift und Anriss: {source?.name}. Der vollständige Artikel erscheint auf der Seite der Redaktion.</p>
         </div>
       </article>

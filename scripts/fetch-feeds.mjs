@@ -1,5 +1,6 @@
 // Fetches every RSS source at build time and publishes a slim copy under dist/feeds/<id>.xml.
 // The app reads these copies, because most outlets block browsers from reading their feeds.
+// It also keeps archive.json, the headlines of the last seven days, for the search.
 //
 // To respect the outlets' rights, a copy keeps only what a headline list needs: headline, link to
 // the original article, date, a short plain-text teaser and categories, with the outlet named as
@@ -51,7 +52,27 @@ ${items.map((i) => `<item><title>${esc(i.title)}</title><link>${esc(i.link)}</li
 `;
 }
 
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Headline archive for the search: one entry per article (source, headline, link, time) for the last
+ * seven days, no teasers. `previous` is the archive from the last run, `fresh` maps source ids to items.
+ */
+export function mergeArchive(previous, fresh, now = Date.now()) {
+  const byLink = new Map();
+  for (const e of previous ?? []) if (e && e.l && e.t && now - e.d < WEEK) byLink.set(e.l, e);
+  for (const [s, items] of Object.entries(fresh)) {
+    for (const i of items) {
+      const d = Date.parse(i.date) || now;
+      const old = byLink.get(i.link);
+      if (now - d < WEEK) byLink.set(i.link, { s, t: i.title, l: i.link, d: old ? Math.min(old.d, d) : d });
+    }
+  }
+  return [...byLink.values()].sort((a, b) => b.d - a.d).slice(0, 20000);
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const fresh = {};
   const results = await Promise.all(
     SOURCES.filter((s) => s.kind === 'rss').map(async (s) => {
       try {
@@ -62,6 +83,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const items = slimItems(await res.text());
         writeFileSync(`${out}/${s.id}.xml`, slimFeed(s, items));
+        fresh[s.id] = items;
         return `ok    ${s.id} (${items.length} headlines)`;
       } catch (e) {
         return `FAIL  ${s.id} ${s.url}: ${e instanceof Error ? e.message : e}`;
@@ -69,6 +91,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     })
   );
   writeFileSync(`${out}/index.json`, JSON.stringify({ at: Date.now() }));
+  // The archive grows from run to run: start from the one that is online now.
+  let previous = [];
+  if (process.env.ARCHIVE_FROM) {
+    try {
+      const res = await fetch(process.env.ARCHIVE_FROM, { signal: AbortSignal.timeout(20_000) });
+      if (res.ok) previous = await res.json();
+    } catch {
+      console.log('No previous archive, starting a new one.');
+    }
+  }
+  const archive = mergeArchive(previous, fresh);
+  writeFileSync(`${out}/archive.json`, JSON.stringify(archive));
+  console.log(`archive: ${archive.length} headlines`);
   console.log(results.join('\n'));
   // In GitHub Actions, list each feed that failed as a warning on the run.
   if (process.env.GITHUB_ACTIONS) for (const r of results) if (r.startsWith('FAIL')) console.log(`::warning title=Feed not reachable::${r.slice(6)}`);
