@@ -45,3 +45,18 @@ describe('energy', () => {
   });
   it('rejects unexpected shapes', () => expect(() => mix({ foo: 1 })).toThrow(/unexpected shape/));
 });
+
+// @ts-ignore plain JS build script
+import { fuel, gas } from '../scripts/fetch-gasfuel.mjs';
+describe('gas and fuel', () => {
+  it('sorts storage days', () => {
+    const r = gas({ data: [{ gasDayStart: '2026-12-19', full: '71.2', gasInStorage: '175.1', trend: '-0.4' }, { gasDayStart: '2026-12-18', full: '71.6', gasInStorage: '176', trend: '-0.3' }] });
+    expect(r.map((x: any) => x.day)).toEqual(['2026-12-18', '2026-12-19']);
+    expect(r[1].full).toBe(71.2);
+  });
+  it('averages open stations', () => {
+    const f = fuel([{ e5: 1.8, e10: 1.74, diesel: 1.65, isOpen: true }, { e5: 1.9, e10: 1.8, diesel: false, isOpen: true }, { e5: 1.5, isOpen: false }]);
+    expect(f.e5).toMatchObject({ mean: 1.85, n: 2 });
+    expect(f.diesel.n).toBe(1);
+  });
+});

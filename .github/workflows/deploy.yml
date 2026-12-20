@@ -48,6 +48,11 @@ jobs:
         run: node scripts/fetch-energy.mjs dist/feeds
         env:
           ENERGY_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/energy.json
+      - name: Fetch gas storage and fuel prices (only with keys)
+        run: node scripts/fetch-gasfuel.mjs dist/feeds
+        env:
+          AGSI_KEY: ${{ secrets.AGSI_KEY }}
+          TANKERKOENIG_KEY: ${{ secrets.TANKERKOENIG_KEY }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

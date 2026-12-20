@@ -591,3 +591,11 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .data-panel .axis.strong { paint-order: stroke; stroke: var(--story); stroke-width: 3px; stroke-linejoin: round; }
 .data-spark { top: 14px; bottom: auto; width: 84px; height: 28px; }
 .data-tile-sub { max-width: calc(100% - 90px); }
+.gas-line { fill: none; stroke: #e0602a; stroke-width: 2; stroke-linejoin: round; }
+.gas-area { fill: #e0602a; fill-opacity: 0.12; }
+.fuel-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.fuel-big b { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.fuel-big span { font-size: 13px; color: var(--muted); }
+.fuel-tabs { position: static; margin: 6px 0 10px; }
+.fuel-bar { background: #0f766e; }
+.reader .fuel-tabs, .reader .polls-tabs { position: relative; top: auto; }

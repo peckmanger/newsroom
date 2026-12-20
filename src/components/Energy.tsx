@@ -272,12 +272,72 @@ function InstalledChart({ rows }: { rows: NonNullable<Energy['installed']> }) {
   );
 }
 
+interface Gas { at: number; rows: { day: string; full: number; twh: number; trend: number }[] }
+type FuelStat = { mean: number; min: number; max: number; n: number };
+interface Fuel { at: number; cities: ({ name: string } & Partial<Record<'e5' | 'e10' | 'diesel', FuelStat>>)[] }
+function useFeed<T>(name: string) {
+  const [d, setD] = useState<T | null | undefined>(undefined);
+  useEffect(() => void fetch(`${import.meta.env.BASE_URL}feeds/${name}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then(setD), []);
+  return d;
+}
+
+function GasChart({ rows }: { rows: Gas['rows'] }) {
+  const W = 340, H = 150, pad: [number, number, number, number] = [8, 8, 20, 30];
+  const n = rows.length;
+  const x = (k: number) => pad[3] + (W - pad[1] - pad[3]) * (n <= 1 ? 0.5 : k / (n - 1));
+  const y = (v: number) => H - pad[2] - ((H - pad[0] - pad[2]) * v) / 100;
+  const d = rows.map((r, k) => `${k ? 'L' : 'M'}${x(k)},${y(r.full)}`).join('');
+  return (
+    <Scrub n={n} w={W} h={H} pad={pad} label="Füllstand der deutschen Gasspeicher" tip={(k) => <span><strong>{shortDate(rows[k].day)}</strong> · {num(rows[k].full, 1)} % voll · {num(rows[k].twh, 0)} TWh</span>}>
+      {[0, 50, 100].map((v) => (
+        <g key={v}>
+          <line class="grid" x1={pad[3]} x2={W - pad[1]} y1={y(v)} y2={y(v)} />
+          <text class="axis" x={pad[3] - 4} y={y(v) + 3} text-anchor="end">{v}</text>
+        </g>
+      ))}
+      <path d={`${d}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`} class="gas-area" />
+      <path d={d} class="gas-line" />
+      <text class="axis" x={pad[3]} y={H - 5}>{shortDate(rows[0].day)}</text>
+      <text class="axis" x={W - pad[1]} y={H - 5} text-anchor="end">{shortDate(rows[n - 1].day)}</text>
+    </Scrub>
+  );
+}
+
+function FuelPanel({ fuel }: { fuel: Fuel }) {
+  const [type, setType] = useState<'e5' | 'e10' | 'diesel'>('e10');
+  const rows = fuel.cities.filter((c) => c[type]).sort((a, b) => a[type]!.mean - b[type]!.mean);
+  const all = rows.flatMap((c) => [c[type]!.mean]);
+  const mean = all.reduce((a, b) => a + b, 0) / (all.length || 1);
+  const lo = Math.min(...all), hi = Math.max(...all);
+  return (
+    <>
+      <div class="segments glass fuel-tabs" role="tablist" aria-label="Sorte">
+        {(['e10', 'e5', 'diesel'] as const).map((t) => <button key={t} role="tab" aria-selected={type === t} class={type === t ? 'on' : ''} onClick={() => setType(t)}>{t === 'diesel' ? 'Diesel' : t.toUpperCase()}</button>)}
+      </div>
+      <div class="fuel-big"><b>{num(mean, 2)} €</b><span>Mittel offener Tankstellen in {rows.length} Großstädten</span></div>
+      <div class="now-bars">
+        {rows.map((c) => (
+          <div key={c.name} class="now-row">
+            <span class="now-name">{c.name}</span>
+            <span class="now-track"><span class="now-bar fuel-bar" style={{ width: `${20 + ((c[type]!.mean - lo) / (hi - lo || 1)) * 80}%` }} /></span>
+            <span class="now-val">{num(c[type]!.mean, 3)} €</span>
+          </div>
+        ))}
+      </div>
+      <p class="muted small">Je Stadt alle offenen Tankstellen im Umkreis von 25 km. Die Balken zeigen den Abstand zwischen günstigster und teuerster Stadt.</p>
+    </>
+  );
+}
+
 /** The data section: our own charts from open energy data. */
 export function EnergySheet({ onClose }: { onClose: () => void }) {
   const e = useEnergy();
   const i = e?.mix ? latest(e.mix) : -1;
   const share = e?.mix && i >= 0 ? (e.mix.share ?? shareAt(e.mix, i)) : null;
   const avg30 = e?.renShare?.length ? e.renShare.reduce((a, [, v]) => a + v, 0) / e.renShare.length : null;
+  const gasData = useFeed<Gas>('gas.json');
+  const fuelData = useFeed<Fuel>('fuel.json');
+  const gasNow = gasData?.rows.at(-1);
   const priceNow = e?.price ? e.price.ct[Math.max(0, e.price.t.findIndex((s) => s * 1000 > Date.now()) - 1)] : null;
   return (
     <div class="reader data-sheet" role="dialog" aria-modal="true" aria-label="Energie in Zahlen">
@@ -334,13 +394,27 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
               <p class="muted small">Installierte Leistung am Jahresende, das laufende Jahr bis heute.</p>
             </section>
           )}
+          {gasData && gasNow && (
+            <section class="wx-panel glass data-panel">
+              <h2 class="group-title">Gasspeicher, Füllstand in %</h2>
+              <div class="fuel-big"><b>{num(gasNow.full, 1)} %</b><span>voll am {shortDate(gasNow.day)}, {gasNow.trend >= 0 ? 'plus' : 'minus'} {num(Math.abs(gasNow.trend), 2)} Punkte zum Vortag</span></div>
+              <GasChart rows={gasData.rows} />
+              <p class="muted small">Alle deutschen Gasspeicher zusammen, letzte 60 Tage. Daten: GIE AGSI+.</p>
+            </section>
+          )}
+          {fuelData && fuelData.cities.length > 0 && (
+            <section class="wx-panel glass data-panel">
+              <h2 class="group-title">Spritpreise jetzt</h2>
+              <FuelPanel fuel={fuelData} />
+            </section>
+          )}
           <section class="wx-panel glass data-panel data-soon">
             <h2 class="group-title">In Vorbereitung</h2>
-            <p class="small"><strong>Gasspeicher</strong> (GIE AGSI) und <strong>Spritpreise</strong> (Tankerkönig) kommen dazu, sobald die kostenlosen Zugangsschlüssel hinterlegt sind.</p>
+            {(!gasData || !fuelData) && <p class="small">{!gasData && <><strong>Gasspeicher</strong> (GIE AGSI+){!fuelData ? ' und ' : ' '}</>}{!fuelData && <><strong>Spritpreise</strong> (Tankerkönig) </>}kommen dazu, sobald die kostenlosen Zugangsschlüssel hinterlegt sind.</p>}
             <p class="small"><strong>Bahn:</strong> bahnvorhersage.de bietet keine offene Schnittstelle. Eine Auswertung der Pünktlichkeit aus offenen Bahndaten ist in Arbeit.</p>
           </section>
           <p class="muted small credit">
-            Daten: <a href="https://www.energy-charts.info/" target="_blank" rel="noopener">Energy-Charts, Fraunhofer ISE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Börsenpreise: Bundesnetzagentur | <a href="https://www.smard.de/" target="_blank" rel="noopener">SMARD.de</a>, CC BY 4.0. Grafiken: eigene Darstellung.
+            Daten: <a href="https://www.energy-charts.info/" target="_blank" rel="noopener">Energy-Charts, Fraunhofer ISE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Börsenpreise: Bundesnetzagentur | <a href="https://www.smard.de/" target="_blank" rel="noopener">SMARD.de</a>, CC BY 4.0. {gasData ? ' Gasspeicher: GIE AGSI+.' : ''}{fuelData ? <> Spritpreise: <a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a> (MTS-K), CC BY 4.0.</> : null} Grafiken: eigene Darstellung.
             {e?.at ? ` Stand: ${new Date(e.at).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} Uhr.` : ''}
           </p>
         </div>
