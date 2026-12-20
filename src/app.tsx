@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
+import { PollsSheet } from './components/Polls';
+import { UkraineSheet } from './components/Ukraine';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
@@ -22,7 +24,7 @@ import { isWeatherReport } from './weather';
 
 type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
-type Sheet = null | 'weather' | 'search' | 'globe';
+type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls';
 const HOUR = 60 * 60 * 1000;
 
 const sectionOf = (t: number, now: number) => {
@@ -217,6 +219,10 @@ export function App() {
             {header('Top-News', ['globe', 'search', 'refresh'])}
             {status}
             <WeatherCard place={place} onOpen={() => setSheet('weather')} />
+            <div class="tiles">
+              <button class="tile glass" onClick={() => setSheet('ukraine')}><span class="tile-title">Krieg in der Ukraine</span><span class="muted small">Karte und Top-Meldungen</span></button>
+              <button class="tile glass" onClick={() => setSheet('polls')}><span class="tile-title">Umfragen</span><span class="muted small">Bund und Länder</span></button>
+            </div>
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
             {topShown.length ? (
               <StoryStack entries={topShown} readIds={readIds} onOpen={setOpen} />
@@ -292,7 +298,9 @@ export function App() {
 
       {sheet === 'weather' && <WeatherSheet place={place} reports={reports} onClose={() => setSheet(null)} onOpenReport={setOpen} />}
       {sheet === 'search' && <SearchSheet history={history} sourceIds={searchIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
-      {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
+      {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
       {open && <Reader key={open.id} article={open} others={othersFor(open)} onClose={() => setOpen(null)} onOpen={setOpen} />}
 
       <nav class="tabbar glass" aria-label="Hauptnavigation">
