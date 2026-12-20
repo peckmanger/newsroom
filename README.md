@@ -6,10 +6,15 @@ A calm, ad-free news reader for iPhone, built as a Progressive Web App and hoste
 
 ## Features
 
-- **Top-News:** the most important stories right now: breaking news, the Tagesschau's top stories and stories that several outlets cover.
+- **Top-News:** the most important stories right now, as one card per story with the other outlets' versions inside. Switch between Alle, Deutschland, Europa and International (sorted by the countries a story mentions).
+- **Globus:** a side view (globe button on Top-News) with dots where the last 24 hours' stories happen. Turn it with a finger, tap a dot for its headlines.
+- **Suche:** headlines of all sources from the last seven days (search button in the header).
+- **Mehrere Perspektiven:** the preview lists how other outlets report the same story.
+- **Themen:** Politik, Wirtschaft, Tech, Wissen, Kultur and Sport as filters in the feed; choose which ones in the settings.
+- **Sprachen:** German, English or both.
 - **Feed:** all chosen outlets in one list, newest first. The same story from several outlets is grouped ("Auch bei …").
 - **Outlet tabs** along the top. Choose and order them in the settings.
-- **Eilmeldungen:** Tagesschau breaking news plus stories several outlets are covering right now.
+- **Eilmeldungen:** breaking news of the last 24 hours (Tagesschau and SZ alerts, remembered on the device even after the outlets drop the flag), plus the day's big stories that at least three outlets cover.
 - **Vorschau:** tap a story for its headline, the outlet's own short teaser and a link to the full article on the outlet's site. Swipe from the left edge to go back.
 - **Wetter:** a forecast card at the top of Top-News and a full forecast (now, 24 hours, 7 days) with animated symbols. Tagesschau weather reports appear there as links instead of in the feed.
 - **Gespeichert:** bookmarks that work offline.
@@ -17,6 +22,16 @@ A calm, ad-free news reader for iPhone, built as a Progressive Web App and hoste
 - **Offline:** the last loaded headlines stay visible without a connection.
 - **Updates:** after each deploy the app shows "Neue Version verfügbar – Neu laden".
 - German and English sources only.
+
+## Access code
+
+The app can ask for a code once per device, so that not everyone who finds the address can use it.
+
+1. On GitHub, open the repository's **Settings › Secrets and variables › Actions › New repository secret**.
+2. Name: `ACCESS_CODE`, value: your code. Upper and lower case do not matter.
+3. The next deploy (at the latest within 15 minutes) switches the code on. To change it, edit the secret; every device then asks again. Delete the secret to switch it off.
+
+Only a salted, slow hash of the code is in the app. This is a soft gate: it keeps casual visitors out, but GitHub Pages is public, so the app files and the headline copies under `feeds/` can still be downloaded by someone who looks for them. Search engines are asked not to index the app.
 
 ## Install on the iPhone
 
@@ -40,6 +55,8 @@ npx wrangler deploy     # prints the address, e.g. https://newsroom-proxy.<name>
 ```
 
 You do not need this. If you set one up anyway, paste that address (only the `https://…workers.dev` address, nothing else) into **Einstellungen › Erweitert › Eigener Feed-Proxy**, or save it as the repository variable `PROXY_URL` so every build has it. Anything that is not such an address is ignored, and if the proxy fails the app falls back to the copies.
+
+The same run keeps `feeds/archive.json`, the headlines (no teasers) of the last seven days, which the search uses. Each run starts from the archive that is online and adds the new headlines.
 
 GitHub pauses scheduled runs in repositories with no activity for 60 days. If the feeds stop updating, open the Actions tab and re-enable the workflow.
 
@@ -70,6 +87,8 @@ The app is public, so it only shows what a link list needs and leaves the journa
 - Outlet names appear as plain text. The app uses no outlet logos, brand colours or other branding, and its icon is its own.
 - The feed copies under `feeds/` hold only those fields for each item, with the outlet named as the source and a note that all rights stay with it.
 - The Tagesschau API is for private, non-commercial use and asks for at most 60 calls an hour; the app refreshes it at most every four minutes.
+- AP closed its own RSS feeds in 2024; the app reads AP's verified Flipboard account instead.
+- The globe uses Natural Earth map data (public domain) via `world-atlas`.
 - Weather data: [Open-Meteo.com](https://open-meteo.com/) under CC BY 4.0, credited in the app.
 
 The repository holds code only, never fetched articles.

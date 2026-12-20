@@ -1,18 +1,25 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { pbkdf2Sync } from 'node:crypto';
 
 // GitHub Pages serves the app from /newsroom/.
 const base = process.env.BASE_PATH ?? '/newsroom/';
 
+// Optional access code (repository secret ACCESS_CODE). Only a salted, slow hash ends up in the app;
+// src/gate.ts must use the same salt and iterations.
+const code = (process.env.ACCESS_CODE ?? '').trim().toLowerCase();
+const accessHash = code ? pbkdf2Sync(code, 'newsroom-access-v1', 210000, 32, 'sha256').toString('hex') : '';
+
 export default defineConfig({
   base,
+  define: { 'import.meta.env.VITE_ACCESS_HASH': JSON.stringify(accessHash) },
   plugins: [
     preact(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'robots.txt'],
       manifest: {
         name: 'Newsroom',
         short_name: 'Newsroom',

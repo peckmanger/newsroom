@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { cleanProxy } from '../feeds';
 import { SPORT_WORDS } from '../filter';
-import { BUNDESLAENDER, REGION_LABEL, SOURCES, type Region } from '../sources';
+import { BUNDESLAENDER, LANGUAGES, REGION_LABEL, SOURCES, type Region } from '../sources';
+import { TOPICS } from '../topics';
 import { store, useStore, type Settings as S } from '../storage';
 
 function toggle(list: string[], id: string, on: boolean) {
@@ -59,6 +60,28 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
       <h1 class="page-title">Einstellungen</h1>
 
       <section class="card group">
+        <h2 class="group-title">Sprachen</h2>
+        <div class="field">
+          <span>
+            Nachrichten auf
+            <span class="muted small block">Quellen in anderen Sprachen werden nicht geladen und nicht durchsucht.</span>
+          </span>
+          <Segmented label="Sprachen" value={s.languages.length === LANGUAGES.length ? 'both' : s.languages[0] === 'en' ? 'en' : 'de'} onChange={(v) => set({ languages: v === 'both' ? [...LANGUAGES] : [v] })} options={[['both', 'Beide'], ['de', 'Deutsch'], ['en', 'Englisch']]} />
+        </div>
+      </section>
+
+      <section class="card group">
+        <h2 class="group-title">Themen im Feed</h2>
+        <p class="muted small">Diese Themen erscheinen im Feed als Auswahl unter den Quellen.</p>
+        {TOPICS.map((t) => (
+          <label key={t.id} class="field">
+            <span>{t.name}{t.id === 'sport' && s.muteSport ? <span class="muted small block">Sport ist gerade ausgeblendet.</span> : null}</span>
+            <input type="checkbox" class="switch" checked={s.topics.includes(t.id)} onChange={(e) => set({ topics: toggle(s.topics, t.id, (e.target as HTMLInputElement).checked) })} />
+          </label>
+        ))}
+      </section>
+
+      <section class="card group">
         <h2 class="group-title">Themen ausblenden</h2>
         <label class="field">
           <span>
@@ -96,13 +119,13 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
         <section key={r} class="card group">
           <h2 class="group-title">{REGION_LABEL[r]}</h2>
           <div class="src-head" aria-hidden="true"><span /><span>Feed</span><span>Tab</span></div>
-          {SOURCES.filter((src) => src.region === r).map((src) => (
+          {SOURCES.filter((src) => src.region === r && s.languages.includes(src.lang)).map((src) => (
             <div key={src.id} class="src-row">
               <div class="src-name">
                 <div>
                   <div>{src.name}</div>
                   <div class="muted small">
-                    {src.kind === 'tagesschau' ? 'Volltext in der App' : 'Kurzfassung, dann Link'} · {src.lang.toUpperCase()}
+                    {src.breaking ? 'Nur Eilmeldungen' : 'Schlagzeile und Anriss, dann Link'} · {src.lang.toUpperCase()}
                     {src.paywall ? ' · teils Abo' : ''}
                     {errors[src.id] ? ` · nicht erreichbar` : ''}
                   </div>

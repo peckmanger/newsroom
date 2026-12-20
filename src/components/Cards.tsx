@@ -60,3 +60,38 @@ export function ClusterCard({ entry, readIds, onOpen }: { entry: Entry; readIds:
     </section>
   );
 }
+
+/**
+ * One story as a card: the lead headline with its teaser and, inside the same card, how the other
+ * outlets report it ("Perspektiven").
+ */
+export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void; big?: boolean }) {
+  const { lead, related } = entry;
+  const all = [lead, ...related];
+  const breaking = all.some((a) => a.breaking);
+  return (
+    <article class={`story ${big ? 'big' : ''} ${breaking ? 'is-breaking' : ''}`}>
+      <button class={`story-lead ${readIds.includes(lead.id) ? 'is-read' : ''}`} onClick={() => onOpen(lead)}>
+        <div class={`eyebrow ${breaking ? 'is-breaking' : ''}`}>
+          {breaking && <span class="live-dot" aria-hidden="true" />}
+          {breaking ? 'EILMELDUNG · ' : ''}{meta(lead).toUpperCase()}
+        </div>
+        {lead.topline && <div class="story-topline">{lead.topline}</div>}
+        <div class="story-title">{lead.title}</div>
+        {lead.summary && <div class="summary">{lead.summary}</div>}
+      </button>
+      {related.length > 0 && (
+        <div class="story-more">
+          <div class="story-count">{related.length + 1} Quellen berichten</div>
+          {related.slice(0, 4).map((a) => (
+            <button key={a.id} class={`story-row ${readIds.includes(a.id) ? 'is-read' : ''}`} onClick={() => onOpen(a)}>
+              <span class="cluster-src">{sourceById(a.sourceId)?.name}</span>
+              <span class="cluster-title">{a.title}</span>
+            </button>
+          ))}
+          {related.length > 4 && <div class="muted small">und {related.length - 4} weitere</div>}
+        </div>
+      )}
+    </article>
+  );
+}
