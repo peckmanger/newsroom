@@ -8,10 +8,9 @@ on:
     - cron: '*/15 * * * *'
   workflow_dispatch:
 
+# Least privilege: everything reads only; the deploy job alone may publish to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -62,6 +61,9 @@ jobs:
           path: dist
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
