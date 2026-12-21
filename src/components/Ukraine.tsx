@@ -1,3 +1,5 @@
+import { useSwipeBack } from '../swipe';
+import { SectionHero } from './Hero';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { clusterArticles } from '../cluster';
 import { countriesOf } from '../geo';
@@ -84,6 +86,7 @@ function FrontMap() {
 
 /** Section on the war in Ukraine: own map, the top stories on it, links to detailed maps. */
 export function UkraineSheet({ articles, readIds, onClose, onOpen }: { articles: Article[]; readIds: string[]; onClose: () => void; onOpen: (a: Article) => void }) {
+  const swipe = useSwipeBack(onClose);
   const stories = useMemo(() => {
     const now = Date.now();
     return clusterArticles(articles.filter(isUkraineStory))
@@ -93,17 +96,15 @@ export function UkraineSheet({ articles, readIds, onClose, onOpen }: { articles:
   }, [articles]);
 
   return (
-    <div class="reader ua-sheet" role="dialog" aria-modal="true" aria-label="Krieg in der Ukraine">
+    <div class="reader ua-sheet" role="dialog" aria-modal="true" aria-label="Krieg in der Ukraine" {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>
       <div class="reader-scroll">
+        <SectionHero kicker={`Lage am ${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`} title="Krieg in der Ukraine" sub="Frontverlauf aus offenen Daten und die wichtigsten Meldungen deiner Quellen." art="ukraine" accent="#2563eb" />
         <div class="reader-content">
-          <div class="ua-kicker">Lagebild · {new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
-          <h1 class="ua-title">Krieg in der Ukraine</h1>
-          <div class="ua-hazard" aria-hidden="true" />
           <FrontMap />
-          <h2 class="ua-h2">Top-Meldungen</h2>
+          <h2 class="section-h2">Top-Meldungen</h2>
         </div>
         {stories.length ? (
           <div class="stack">{stories.map((e, i) => <StoryCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} big={i === 0} />)}</div>

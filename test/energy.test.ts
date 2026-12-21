@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-ignore plain JS build script
-import { installed, mix, prices, renShare } from '../scripts/fetch-energy.mjs';
+import { installed, mix, renShare } from '../scripts/fetch-energy.mjs';
 
 const t0 = 1797800400; // a full hour
 const q = (n: number) => Array.from({ length: n }, (_, i) => t0 + i * 900);
@@ -28,10 +28,6 @@ describe('energy', () => {
   it('drops hours with no readings yet', () => {
     const m = mix({ unix_seconds: q(8), production_types: [{ name: 'Solar', data: [1000, 1000, 1000, 1000, null, null, null, null] }] });
     expect(m.t).toHaveLength(1);
-  });
-  it('converts prices to ct/kWh', () => {
-    const p = prices({ unix_seconds: q(4), price: [100, 100, 120, 120], unit: 'EUR / MWh', license_info: 'CC BY 4.0' });
-    expect(p.ct).toEqual([11]);
   });
   it('keeps the last 30 days of the renewable share', () => {
     const days = Array.from({ length: 40 }, (_, i) => `${String((i % 28) + 1).padStart(2, '0')}.0${1 + Math.floor(i / 28)}.2026`);

@@ -1,3 +1,5 @@
+import { useSwipeBack } from '../swipe';
+import { Illustration, SectionHero, type Art } from './Hero';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { IconBack } from './Icons';
@@ -6,7 +8,6 @@ import { IconBack } from './Icons';
 export interface Energy {
   at: number;
   mix?: { t: number[]; groups: Record<string, (number | null)[]>; share: number | null };
-  price?: { t: number[]; ct: number[] };
   renShare?: [string, number][];
   installed?: { year: string; solar: number | null; windOn: number | null; windOff: number | null }[];
 }
@@ -51,30 +52,12 @@ export function useEnergy() {
   return e;
 }
 
-/** Tile on Top-News that opens the data section. */
-export function EnergyTile({ onOpen }: { onOpen: () => void }) {
+/** One line for the Energie tile on Top-News: the renewable share right now. */
+export function EnergyLine() {
   const e = useEnergy();
   const i = e?.mix ? latest(e.mix) : -1;
   const share = e?.mix && i >= 0 ? (e.mix.share ?? shareAt(e.mix, i)) : null;
-  return (
-    <button class="data-tile" onClick={onOpen}>
-      <span class="data-tile-kicker">Daten</span>
-      <span class="data-tile-title">Energie in Zahlen</span>
-      <span class="data-tile-sub">{share != null ? `Strom gerade zu ${num(share, 0)} % erneuerbar` : 'Strommix, Preise und Ausbau'}</span>
-      {e?.renShare && <Spark values={e.renShare.map(([, v]) => v)} />}
-    </button>
-  );
-}
-
-function Spark({ values }: { values: number[] }) {
-  const W = 120, H = 36;
-  const max = 100;
-  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * W},${H - (v / max) * H}`).join(' ');
-  return (
-    <svg class="data-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      <polyline points={pts} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-    </svg>
-  );
+  return <>{share != null ? `${num(share, 0)} % erneuerbar` : 'Strom und Ausbau'}</>;
 }
 
 /** A plot with a scrub line: touch or hover picks the nearest column and shows `tip(i)` above. */
@@ -115,21 +98,61 @@ function Legend({ ids }: { ids: string[] }) {
   );
 }
 
-/** Generation right now as labelled horizontal bars. */
-function NowBars({ mix, i }: { mix: NonNullable<Energy['mix']>; i: number }) {
-  const rows = SOURCES.map(([id, name, c]) => ({ id, name, c, v: mix.groups[id]?.[i] ?? 0 })).filter((r) => r.v > 0.05).sort((a, b) => b.v - a.v);
-  const max = Math.max(...rows.map((r) => r.v), 1);
-  const total = rows.reduce((a, r) => a + r.v, 0);
+function PanelHead({ art, title, unit }: { art: Art; title: string; unit?: string }) {
   return (
-    <div class="now-bars">
-      {rows.map((r) => (
-        <div key={r.id} class="now-row">
-          <span class="now-name">{r.name}</span>
-          <span class="now-track"><span class="now-bar" style={{ width: `${(r.v / max) * 100}%`, background: r.c }} /></span>
-          <span class="now-val">{num(r.v)} GW</span>
-        </div>
-      ))}
-      <p class="muted small">Zusammen {num(total)} GW öffentliche Nettoerzeugung, Stunde ab {hour(mix.t[i])} Uhr.</p>
+    <div class="panel-head">
+      <Illustration art={art} class="panel-illu" />
+      <div>
+        <h2 class="panel-title">{title}</h2>
+        {unit && <div class="panel-unit">{unit}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Soft curve through the points (Catmull-Rom as cubic Béziers), without overshooting much. */
+export function smooth(pts: [number, number][], t = 0.18) {
+  let d = '';
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 2] ?? pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+    const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+    d += `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
+  const p = (a: number) => `${cx + r * Math.sin(a)},${cy - r * Math.cos(a)}`;
+  return `M${p(a0)}A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`;
+};
+
+/** Generation right now: a ring with the renewable share in the middle, and a labelled list. */
+function NowRing({ mix, i, share }: { mix: NonNullable<Energy['mix']>; i: number; share: number | null }) {
+  const rows = SOURCES.map(([id, name, c]) => ({ id, name, c, v: mix.groups[id]?.[i] ?? 0 })).filter((r) => r.v > 0.05);
+  const total = rows.reduce((a, r) => a + r.v, 0) || 1;
+  const gap = 0.03;
+  let a = 0;
+  const segs = rows.map((r) => {
+    const da = (r.v / total) * Math.PI * 2;
+    const seg = { ...r, d: arc(80, 80, 62, a + gap / 2, a + Math.max(da - gap / 2, gap / 2 + 0.001)) };
+    a += da;
+    return seg;
+  });
+  return (
+    <div class="now-ring">
+      <svg viewBox="0 0 160 160" role="img" aria-label={rows.map((r) => `${r.name} ${num(r.v)} Gigawatt`).join(', ')}>
+        <circle cx="80" cy="80" r="62" class="ring-track" />
+        {segs.map((r) => <path key={r.id} d={r.d} stroke={r.c} class="ring-seg" />)}
+        {share != null && <text x="80" y="82" class="ring-big">{num(share, 0)} %</text>}
+        <text x="80" y="100" class="ring-sub">erneuerbar</text>
+      </svg>
+      <ul class="ring-list">
+        {[...rows].sort((p, q) => q.v - p.v).map((r) => (
+          <li key={r.id}><i style={{ background: r.c }} /><span>{r.name}</span><b>{num(r.v)}</b></li>
+        ))}
+        <li class="ring-total"><span>Zusammen, GW</span><b>{num(total)}</b></li>
+      </ul>
     </div>
   );
 }
@@ -152,7 +175,11 @@ function MixChart({ mix }: { mix: NonNullable<Energy['mix']> }) {
   const ymax = Math.ceil(top / 10) * 10;
   const x = (k: number) => pad[3] + (W - pad[1] - pad[3]) * (n <= 1 ? 0.5 : k / (n - 1));
   const y = (v: number) => H - pad[2] - ((H - pad[0] - pad[2]) * v) / ymax;
-  const area = (lo: number[], hi: number[]) => `M${hi.map((v, k) => `${x(k)},${y(v)}`).join('L')}L${lo.map((v, k) => `${x(k)},${y(v)}`).reverse().join('L')}Z`;
+  const area = (lo: number[], hi: number[]) => {
+    const top = hi.map((v, k) => [x(k), y(v)] as [number, number]);
+    const bottom = lo.map((v, k) => [x(k), y(v)] as [number, number]).reverse();
+    return `M${top[0]}${smooth(top)}L${bottom[0]}${smooth(bottom)}Z`;
+  };
   const ticks = [0, ymax / 2, ymax];
   const color = Object.fromEntries(SOURCES.map(([id, , c]) => [id, c]));
   const nameOf = Object.fromEntries(SOURCES.map(([id, nm]) => [id, nm]));
@@ -181,35 +208,6 @@ function MixChart({ mix }: { mix: NonNullable<Energy['mix']> }) {
   );
 }
 
-function PriceChart({ price }: { price: NonNullable<Energy['price']> }) {
-  const W = 340, H = 170, pad: [number, number, number, number] = [10, 8, 22, 30];
-  const n = price.t.length;
-  const lo = Math.min(0, ...price.ct), hi = Math.max(...price.ct, 1);
-  const ymax = Math.ceil(hi / 5) * 5, ymin = Math.floor(lo / 5) * 5;
-  const x = (k: number) => pad[3] + (W - pad[1] - pad[3]) * (n <= 1 ? 0.5 : k / (n - 1));
-  const y = (v: number) => H - pad[2] - ((H - pad[0] - pad[2]) * (v - ymin)) / (ymax - ymin || 1);
-  const d = price.ct.map((v, k) => `${k ? 'L' : 'M'}${x(k)},${y(v)}`).join('');
-  const kMin = price.ct.indexOf(Math.min(...price.ct)), kMax = price.ct.indexOf(Math.max(...price.ct));
-  const nowK = price.t.findIndex((s) => s * 1000 > Date.now()) - 1;
-  return (
-    <Scrub n={n} w={W} h={H} pad={pad} label="Börsenstrompreis nach Stunden" tip={(k) => <span><strong>{dayOf(price.t[k])}, {hour(price.t[k])}</strong> · {num(price.ct[k], 2)} ct/kWh</span>}>
-      {[ymin, (ymin + ymax) / 2, ymax].map((v) => (
-        <g key={v}>
-          <line class={v === 0 ? 'grid zero' : 'grid'} x1={pad[3]} x2={W - pad[1]} y1={y(v)} y2={y(v)} />
-          <text class="axis" x={pad[3] - 4} y={y(v) + 3} text-anchor="end">{v.toLocaleString('de-DE')}</text>
-        </g>
-      ))}
-      {ymin < 0 && <line class="grid zero" x1={pad[3]} x2={W - pad[1]} y1={y(0)} y2={y(0)} />}
-      <path d={`${d}L${x(n - 1)},${y(Math.max(ymin, 0))}L${x(0)},${y(Math.max(ymin, 0))}Z`} class="price-area" />
-      <path d={d} class="price-line" />
-      {nowK >= 0 && <circle cx={x(nowK)} cy={y(price.ct[nowK])} r="4.5" class="price-now" />}
-      <text class="axis strong" x={x(kMax)} y={y(price.ct[kMax]) - 6} text-anchor="middle">{num(price.ct[kMax], 1)}</text>
-      <text class="axis strong" x={x(kMin)} y={y(price.ct[kMin]) + 14} text-anchor="middle">{num(price.ct[kMin], 1)}</text>
-      {price.t.map((s, k) => (new Date(s * 1000).getHours() === 0 ? <text key={s} class="axis" x={x(k)} y={H - 6} text-anchor="middle">{dayOf(s)}</text> : null))}
-    </Scrub>
-  );
-}
-
 function ShareChart({ rows }: { rows: [string, number][] }) {
   const W = 340, H = 150, pad: [number, number, number, number] = [8, 8, 20, 30];
   const n = rows.length;
@@ -224,7 +222,10 @@ function ShareChart({ rows }: { rows: [string, number][] }) {
           <text class="axis" x={pad[3] - 4} y={y(v) + 3} text-anchor="end">{v.toLocaleString('de-DE')}</text>
         </g>
       ))}
-      {rows.map(([d, v], k) => <rect key={d} x={pad[3] + k * bw + 1} y={y(v)} width={Math.max(1, bw - 2)} height={y(0) - y(v)} rx="2" class="share-bar" />)}
+      <defs>
+        <linearGradient id="share-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e" /><stop offset="1" stop-color="#0d9488" /></linearGradient>
+      </defs>
+      {rows.map(([d, v], k) => <rect key={d} x={pad[3] + k * bw + 1.5} y={y(v)} width={Math.max(1, bw - 3)} height={y(0) - y(v)} rx={Math.min(4, (bw - 3) / 2)} fill="url(#share-g)" opacity={k === n - 1 ? 1 : 0.8} />)}
       <line class="avg-line" x1={pad[3]} x2={W - pad[1]} y1={y(avg)} y2={y(avg)} />
       <text class="axis strong" x={W - pad[1]} y={y(avg) - 4} text-anchor="end">Ø {num(avg, 0)} %</text>
       <text class="axis" x={pad[3]} y={H - 5}>{shortDate(rows[0][0])}</text>
@@ -331,6 +332,7 @@ function FuelPanel({ fuel }: { fuel: Fuel }) {
 
 /** The data section: our own charts from open energy data. */
 export function EnergySheet({ onClose }: { onClose: () => void }) {
+  const swipe = useSwipeBack(onClose);
   const e = useEnergy();
   const i = e?.mix ? latest(e.mix) : -1;
   const share = e?.mix && i >= 0 ? (e.mix.share ?? shareAt(e.mix, i)) : null;
@@ -338,65 +340,55 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
   const gasData = useFeed<Gas>('gas.json');
   const fuelData = useFeed<Fuel>('fuel.json');
   const gasNow = gasData?.rows.at(-1);
-  const priceNow = e?.price ? e.price.ct[Math.max(0, e.price.t.findIndex((s) => s * 1000 > Date.now()) - 1)] : null;
+  const solarNow = e?.installed?.at(-1)?.solar ?? null;
   return (
-    <div class="reader data-sheet" role="dialog" aria-modal="true" aria-label="Energie in Zahlen">
+    <div class="reader data-sheet" role="dialog" aria-modal="true" aria-label="Energie in Zahlen" {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>
       <div class="reader-scroll">
-        <div class="data-hero">
-          <div class="data-hero-in">
-            <div class="data-kicker">Daten · Strom in Deutschland</div>
-            <h1>Energie in Zahlen</h1>
-            {e && (
-              <div class="data-stats">
-                {share != null && <div class="data-stat"><b>{num(share, 0)} %</b><span>erneuerbar, jetzt</span></div>}
-                {avg30 != null && <div class="data-stat"><b>{num(avg30, 0)} %</b><span>erneuerbar, 30 Tage</span></div>}
-                {priceNow != null && <div class="data-stat"><b>{num(priceNow, 1)}</b><span>ct/kWh Börse, jetzt</span></div>}
-              </div>
-            )}
-          </div>
-        </div>
+        <SectionHero kicker="Daten · Strom in Deutschland" title="Energie in Zahlen" sub="Woher unser Strom kommt und wie schnell Wind und Sonne wachsen." art="energy" accent="#0d9488">
+          {e && (
+            <div class="data-stats">
+              {share != null && <div class="data-stat"><b>{num(share, 0)} %</b><span>erneuerbar, jetzt</span></div>}
+              {avg30 != null && <div class="data-stat"><b>{num(avg30, 0)} %</b><span>erneuerbar, 30 Tage</span></div>}
+              {solarNow != null && <div class="data-stat"><b>{num(solarNow, 0)}</b><span>GW Solar installiert</span></div>}
+            </div>
+          )}
+        </SectionHero>
         <div class="reader-content">
           {e === undefined && <p class="muted">Lädt …</p>}
           {e === null && <p class="muted">Die Energiedaten sind gerade nicht verfügbar. Sie werden mit dem nächsten Update der App geladen.</p>}
           {e?.mix && i >= 0 && (
             <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Woher der Strom gerade kommt</h2>
-              <NowBars mix={e.mix} i={i} />
+              <PanelHead art="grid" title="Woher der Strom gerade kommt" />
+              <NowRing mix={e.mix} i={i} share={share} />
+              <p class="muted small">Öffentliche Nettostromerzeugung, Stunde ab {hour(e.mix.t[i])} Uhr.</p>
             </section>
           )}
           {e?.mix && e.mix.t.length > 1 && (
             <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Strommix heute, in Gigawatt</h2>
+              <PanelHead art="wind" title="Strommix heute" unit="Gigawatt, Stunde für Stunde" />
               <MixChart mix={e.mix} />
-            </section>
-          )}
-          {e?.price && e.price.t.length > 1 && (
-            <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Börsenstrompreis, in ct/kWh</h2>
-              <PriceChart price={e.price} />
-              <p class="muted small">Day-Ahead-Preis an der Strombörse, Preiszone Deutschland/Luxemburg, ohne Steuern, Netzentgelte und Abgaben. Haushaltstarife sind deutlich höher.</p>
             </section>
           )}
           {e?.renShare && e.renShare.length > 1 && (
             <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Anteil Erneuerbare, letzte 30 Tage, in %</h2>
+              <PanelHead art="leaf" title="Anteil Erneuerbare" unit="Prozent, letzte 30 Tage" />
               <ShareChart rows={e.renShare} />
               <p class="muted small">Tagesmittel des Anteils von Wind, Sonne, Wasser und Biomasse an der öffentlichen Nettostromerzeugung.</p>
             </section>
           )}
           {e?.installed && e.installed.length > 1 && (
             <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Ausbau Wind und Solar, in Gigawatt</h2>
+              <PanelHead art="sun" title="Ausbau Wind und Solar" unit="installierte Leistung in Gigawatt" />
               <InstalledChart rows={e.installed} />
               <p class="muted small">Installierte Leistung am Jahresende, das laufende Jahr bis heute.</p>
             </section>
           )}
           {gasData && gasNow && (
             <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Gasspeicher, Füllstand in %</h2>
+              <PanelHead art="gas" title="Gasspeicher" unit="Füllstand in Prozent" />
               <div class="fuel-big"><b>{num(gasNow.full, 1)} %</b><span>voll am {shortDate(gasNow.day)}, {gasNow.trend >= 0 ? 'plus' : 'minus'} {num(Math.abs(gasNow.trend), 2)} Punkte zum Vortag</span></div>
               <GasChart rows={gasData.rows} />
               <p class="muted small">Alle deutschen Gasspeicher zusammen, letzte 60 Tage. Daten: GIE AGSI+.</p>
@@ -404,7 +396,7 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
           )}
           {fuelData && fuelData.cities.length > 0 && (
             <section class="wx-panel glass data-panel">
-              <h2 class="group-title">Spritpreise jetzt</h2>
+              <PanelHead art="fuel" title="Spritpreise jetzt" unit="Euro pro Liter" />
               <FuelPanel fuel={fuelData} />
             </section>
           )}
@@ -414,7 +406,7 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
             <p class="small"><strong>Bahn:</strong> bahnvorhersage.de bietet keine offene Schnittstelle. Eine Auswertung der Pünktlichkeit aus offenen Bahndaten ist in Arbeit.</p>
           </section>
           <p class="muted small credit">
-            Daten: <a href="https://www.energy-charts.info/" target="_blank" rel="noopener">Energy-Charts, Fraunhofer ISE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Börsenpreise: Bundesnetzagentur | <a href="https://www.smard.de/" target="_blank" rel="noopener">SMARD.de</a>, CC BY 4.0. {gasData ? ' Gasspeicher: GIE AGSI+.' : ''}{fuelData ? <> Spritpreise: <a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a> (MTS-K), CC BY 4.0.</> : null} Grafiken: eigene Darstellung.
+            Daten: <a href="https://www.energy-charts.info/" target="_blank" rel="noopener">Energy-Charts, Fraunhofer ISE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. {gasData ? ' Gasspeicher: GIE AGSI+.' : ''}{fuelData ? <> Spritpreise: <a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a> (MTS-K), CC BY 4.0.</> : null} Grafiken: eigene Darstellung.
             {e?.at ? ` Stand: ${new Date(e.at).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} Uhr.` : ''}
           </p>
         </div>

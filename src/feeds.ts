@@ -2,7 +2,7 @@ import { get, set } from 'idb-keyval';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseFeed } from './rss';
 import { SOURCES, type Source } from './sources';
-import { parseTagesschau, tsBlocks } from './tagesschau';
+import { parseTagesschau, tsArticle } from './tagesschau';
 import type { Article, Block } from './types';
 
 /** Never refetch a source more often than this. */
@@ -177,11 +177,11 @@ export function useFeeds(sourceIds: string[], proxyUrl: string, region: number):
   return { articles, loading, errors, online, fromCopy, updatedAt: times.length ? Math.max(...times) : null, refresh };
 }
 
-/** Loads the text of a Tagesschau article on the device (text only, no images). */
+/** Loads a Tagesschau article on the device: text, images and videos. */
 export async function loadTagesschauText(article: Article, rawProxy: string): Promise<Block[] | undefined> {
   if (!article.detailsUrl) return undefined;
   const proxyUrl = cleanProxy(rawProxy);
   const urls = proxyUrl ? [article.detailsUrl, viaProxy(proxyUrl, article.detailsUrl)] : [article.detailsUrl];
-  const { value } = await firstParsed(urls, (t) => tsBlocks(JSON.parse(t).content));
+  const { value } = await firstParsed(urls, (t) => tsArticle(JSON.parse(t)));
   return value.length ? value : undefined;
 }

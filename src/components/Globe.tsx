@@ -1,3 +1,4 @@
+import { useSwipeBack } from '../swipe';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { countriesOf, countryById } from '../geo';
 import { sourceById } from '../sources';
@@ -9,6 +10,32 @@ type GeoLib = typeof import('d3-geo');
 interface Shapes { land: GeoJSON.Feature | GeoJSON.FeatureCollection; borders: GeoJSON.MultiLineString }
 
 const DAY = 24 * 60 * 60 * 1000;
+const MAX_ZOOM = 6;
+
+interface Point { id: string; x: number; y: number; lon: number; lat: number; n: number; breaking: boolean }
+export interface Dot { ids: string[]; x: number; y: number; lon: number; lat: number; n: number; r: number; breaking: boolean }
+
+/** Dot size grows with the number of stories, a little with zoom too. */
+export const dotRadius = (n: number, zoom: number) => (4 + Math.sqrt(n) * 3) * (0.9 + 0.1 * Math.min(zoom, 4));
+
+/**
+ * Merges dots that would overlap on screen into one bigger dot, biggest first. Zooming in spreads
+ * the countries apart, so clusters split up on their own.
+ */
+export function cluster(points: Point[], zoom: number): Dot[] {
+  const out: Dot[] = [];
+  for (const p of [...points].sort((a, b) => b.n - a.n)) {
+    const r = dotRadius(p.n, zoom);
+    const hit = out.find((d) => Math.hypot(d.x - p.x, d.y - p.y) < (d.r + r) * 0.85);
+    if (hit) {
+      hit.ids.push(p.id);
+      hit.n += p.n;
+      hit.r = dotRadius(hit.n, zoom);
+      hit.breaking ||= p.breaking;
+    } else out.push({ ids: [p.id], x: p.x, y: p.y, lon: p.lon, lat: p.lat, n: p.n, r, breaking: p.breaking });
+  }
+  return out;
+}
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Map shapes (Natural Earth via world-atlas, public domain) load only when the globe opens. */
@@ -26,8 +53,12 @@ async function loadShapes(): Promise<{ geo: GeoLib; shapes: Shapes }> {
 
 /** Side view: where today's stories happen, as dots on a globe you can turn. */
 export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles: Article[]; onClose: () => void; onOpen: (a: Article) => void; onUkraine?: () => void }) {
+  const swipe = useSwipeBack(onClose);
   const [lib, setLib] = useState<{ geo: GeoLib; shapes: Shapes } | null>(null);
   const [rot, setRot] = useState<[number, number]>([-10, -35]);
+  const [zoom, setZoom] = useState(1);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; z: number } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; r: [number, number] } | null>(null);
   const spinning = useRef(!reduceMotion());
@@ -61,76 +92,119 @@ export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles:
   const turnTo = (id: string) => {
     const c = countryById(id);
     if (!c) return;
-    spinning.current = false;
     setPicked(id);
+    rotateTo(c.lon, c.lat);
+  };
+
+  /** Turns the globe so that a point faces the viewer, optionally zooming to `toZoom`. */
+  const rotateTo = (lon: number, lat: number, toZoom?: number) => {
+    spinning.current = false;
     const from = rot;
-    const to: [number, number] = [-c.lon, -Math.max(-60, Math.min(60, c.lat))];
+    const z0 = zoom;
+    const z1 = toZoom ?? zoom;
+    const to: [number, number] = [-lon, -Math.max(-60, Math.min(60, lat))];
     let dl = to[0] - from[0];
     dl = ((dl + 540) % 360) - 180;
-    if (reduceMotion()) return setRot(to);
+    if (reduceMotion()) { setZoom(z1); return setRot(to); }
     const start = performance.now();
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / 600);
       const e = 1 - Math.pow(1 - k, 3);
       setRot([from[0] + dl * e, from[1] + (to[1] - from[1]) * e]);
+      setZoom(z0 + (z1 - z0) * e);
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   };
 
+  const clampZoom = (z: number) => Math.max(1, Math.min(MAX_ZOOM, z));
   const onDown = (e: PointerEvent) => {
     spinning.current = false;
-    drag.current = { x: e.clientX, y: e.clientY, r: rot };
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom };
+      drag.current = null;
+    } else drag.current = { x: e.clientX, y: e.clientY, r: rot };
   };
   const onMove = (e: PointerEvent) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.current && pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.values()];
+      setZoom(clampZoom(pinch.current.z * (Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.current.d))));
+      return;
+    }
     const d = drag.current;
     if (!d) return;
-    const k = 180 / size;
+    const k = 180 / size / zoom;
     setRot([d.r[0] + (e.clientX - d.x) * k, Math.max(-80, Math.min(80, d.r[1] - (e.clientY - d.y) * k))]);
   };
-  const onUp = () => (drag.current = null);
+  const onUp = (e: PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    if (pointers.current.size === 1) {
+      const [p] = [...pointers.current.values()];
+      drag.current = { x: p.x, y: p.y, r: rot };
+    } else drag.current = null;
+  };
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    spinning.current = false;
+    setZoom((z) => clampZoom(z * Math.exp(-e.deltaY / 400)));
+  };
 
   const view = useMemo(() => {
     if (!lib) return null;
     const { geo } = lib;
-    const projection = geo.geoOrthographic().scale(size / 2 - 2).translate([size / 2, size / 2]).rotate([rot[0], rot[1], 0]).clipAngle(90);
+    const projection = geo.geoOrthographic().scale((size / 2 - 2) * zoom).translate([size / 2, size / 2]).rotate([rot[0], rot[1], 0]).clipAngle(90);
     const path = geo.geoPath(projection);
     const center: [number, number] = [-rot[0], -rot[1]];
-    const dots = byCountry
+    const points = byCountry
       .map(([id, list]) => {
         const c = countryById(id)!;
         if (geo.geoDistance([c.lon, c.lat], center) > Math.PI / 2 - 0.05) return null;
         const [x, y] = projection([c.lon, c.lat])!;
-        return { id, x, y, r: 4 + Math.sqrt(list.length) * 3, breaking: list.some((a) => a.breaking) };
+        if (x < -20 || y < -20 || x > size + 20 || y > size + 20) return null;
+        return { id, x, y, lon: c.lon, lat: c.lat, n: list.length, breaking: list.some((a) => a.breaking) };
       })
-      .filter(Boolean) as { id: string; x: number; y: number; r: number; breaking: boolean }[];
-    return { sphere: path({ type: 'Sphere' }) ?? '', land: path(lib.shapes.land as any) ?? '', borders: path(lib.shapes.borders) ?? '', dots };
-  }, [lib, rot, byCountry, size]);
+      .filter(Boolean) as Point[];
+    return { sphere: path({ type: 'Sphere' }) ?? '', land: path(lib.shapes.land as any) ?? '', borders: path(lib.shapes.borders) ?? '', dots: cluster(points, zoom) };
+  }, [lib, rot, byCountry, size, zoom]);
+
+  const tapDot = (d: Dot) => {
+    if (d.ids.length === 1) return turnTo(d.ids[0]);
+    // Several countries share this dot: zoom in until they separate.
+    setPicked(null);
+    rotateTo(d.lon, d.lat, Math.min(MAX_ZOOM, Math.max(zoom * 2.2, 2.5)));
+  };
 
   const list = picked ? byCountry.find(([id]) => id === picked)?.[1] ?? [] : [];
 
   return (
-    <div class="reader globe-sheet" role="dialog" aria-modal="true" aria-label="Globus">
+    <div class="reader globe-sheet" role="dialog" aria-modal="true" aria-label="Globus" {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>
       <div class="reader-scroll">
         <div class="reader-content">
           <h1 class="globe-title">Weltlage</h1>
-          <p class="muted small">Wo die Meldungen der letzten 24 Stunden spielen. Dreh die Kugel mit dem Finger, tippe auf einen Punkt oder ein Land.</p>
+          <p class="muted small">Wo die Meldungen der letzten 24 Stunden spielen. Dreh die Kugel mit dem Finger, zoome mit zwei Fingern. Große Punkte fassen nahe Länder zusammen; tippen zoomt hinein.</p>
           <div class="globe-wrap">
-            <svg class="globe" width={size} height={size} viewBox={`0 0 ${size} ${size}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} role="img" aria-label="Globus mit Meldungen nach Land">
+            <svg class="globe" width={size} height={size} viewBox={`0 0 ${size} ${size}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} role="img" aria-label="Globus mit Meldungen nach Land">
               {view ? (
                 <>
                   <path class="globe-sea" d={view.sphere} />
                   <path class="globe-land" d={view.land} />
                   <path class="globe-borders" d={view.borders} />
                   {view.dots.map((d) => (
-                    <g key={d.id} class={`globe-dot ${d.breaking ? 'is-breaking' : ''} ${picked === d.id ? 'on' : ''}`} onClick={() => turnTo(d.id)}>
+                    <g key={d.ids.join()} class={`globe-dot ${d.breaking ? 'is-breaking' : ''} ${picked && d.ids.includes(picked) ? 'on' : ''}`} onClick={() => tapDot(d)}>
                       <circle cx={d.x} cy={d.y} r={d.r + 8} class="hit" />
                       <circle cx={d.x} cy={d.y} r={d.r} class="pulse" />
                       <circle cx={d.x} cy={d.y} r={d.r} />
+                      {d.r >= 11 && <text x={d.x} y={d.y + 4} class="globe-n">{d.n}</text>}
+                      {zoom >= 2 && d.ids.length === 1 && <text x={d.x} y={d.y + d.r + 12} class="globe-label">{countryById(d.ids[0])?.name}</text>}
                     </g>
                   ))}
                   <path class="globe-rim" d={view.sphere} />
@@ -139,6 +213,10 @@ export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles:
                 <circle cx={size / 2} cy={size / 2} r={size / 2 - 2} class="globe-sea" />
               )}
             </svg>
+            <div class="globe-zoom glass">
+              <button onClick={() => { spinning.current = false; setZoom((z) => clampZoom(z * 1.6)); }} aria-label="Hineinzoomen" disabled={zoom >= MAX_ZOOM}>+</button>
+              <button onClick={() => setZoom((z) => clampZoom(z / 1.6))} aria-label="Herauszoomen" disabled={zoom <= 1}>−</button>
+            </div>
           </div>
 
           {onUkraine && (

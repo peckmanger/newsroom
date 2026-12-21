@@ -1,3 +1,5 @@
+import { useSwipeBack } from '../swipe';
+import { SectionHero } from './Hero';
 import type { Article } from '../types';
 import { timeAgo } from '../util';
 import { IconBack } from './Icons';
@@ -21,16 +23,14 @@ export function TsTopButton({ items, onOpen }: { items: Article[]; onOpen: () =>
 
 /** The Tagesschau homepage in its editors' order. */
 export function TsTopSheet({ items, readIds, onClose, onOpen }: { items: Article[]; readIds: string[]; onClose: () => void; onOpen: (a: Article) => void }) {
+  const swipe = useSwipeBack(onClose);
   return (
-    <div class="reader tstop-sheet" role="dialog" aria-modal="true" aria-label="Top-Meldungen der Tagesschau">
+    <div class="reader tstop-sheet" role="dialog" aria-modal="true" aria-label="Top-Meldungen der Tagesschau" {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>
       <div class="reader-scroll">
-        <div class="reader-content">
-          <h1 class="globe-title">Top-Meldungen</h1>
-          <p class="muted small">Die Startseite der Tagesschau in der Reihenfolge der Redaktion.</p>
-        </div>
+        <SectionHero kicker="Tagesschau" title="Top-Meldungen" sub="Die Startseite der Tagesschau in der Reihenfolge der Redaktion." art="top" accent="#1d4ed8" />
         <ol class="ts-list">
           {items.map((a, i) => (
             <li key={a.id}>

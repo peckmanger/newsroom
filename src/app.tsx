@@ -3,11 +3,11 @@ import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
 import { PollsSheet } from './components/Polls';
-import { EnergySheet, EnergyTile } from './components/Energy';
+import { EnergyLine, EnergySheet } from './components/Energy';
+import { SectionTile } from './components/Hero';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { UkraineSheet } from './components/Ukraine';
 import { TsTopButton, TsTopSheet } from './components/TsTop';
-import { RegionBanner } from './components/RegionBanner';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
@@ -225,13 +225,12 @@ export function App() {
             {election && <ElectionBanner e={election} onOpen={() => setSheet('election')} />}
             {tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
             <WeatherCard place={place} onOpen={() => setSheet('weather')} />
-            <div class="tiles">
-              <button class="tile glass" onClick={() => setSheet('ukraine')}><span class="tile-title">Krieg in der Ukraine</span><span class="muted small">Karte und Top-Meldungen</span></button>
-              <button class="tile glass" onClick={() => setSheet('polls')}><span class="tile-title">Umfragen</span><span class="muted small">Bund und Länder</span></button>
+            <div class="tiles tiles-3">
+              <SectionTile art="ukraine" accent="#2563eb" title="Ukraine" sub="Karte und Lage" onOpen={() => setSheet('ukraine')} />
+              <SectionTile art="polls" accent="#7c3aed" title="Umfragen" sub="Bund und Länder" onOpen={() => setSheet('polls')} />
+              <SectionTile art="energy" accent="#0d9488" title="Energie" sub={<EnergyLine />} onOpen={() => setSheet('energy')} />
             </div>
-            <EnergyTile onOpen={() => setSheet('energy')} />
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
-            {area !== 'all' && <RegionBanner area={area} entries={topShown} />}
             {topShown.length ? (
               <StoryStack entries={topShown} readIds={readIds} onOpen={setOpen} />
             ) : top.length ? (
