@@ -23,3 +23,5 @@ jobs:
         run: node scripts/fetch-front.mjs dist/feeds
       - name: Check energy data
         run: node scripts/fetch-energy.mjs dist/feeds
+      - name: Check rail data
+        run: node scripts/fetch-rail.mjs dist/feeds
