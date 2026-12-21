@@ -29,3 +29,22 @@ describe('clusterArticles', () => {
     expect([...tokens('Die neue Regierung und der Haushalt')]).toEqual(['regierung', 'haushalt']);
   });
 });
+
+describe('clusterArticles across languages', () => {
+  it('groups a German and an English headline about the same story', () => {
+    const entries = clusterArticles([
+      art('a', 'tagesschau', 'Selenskyj und Putin: Gespräche über Waffenruhe in Genf'),
+      art('b', 'bbc', 'Zelensky and Putin hold ceasefire talks in Geneva', 20),
+      art('c', 'bbc', 'Floods hit southern Spain', 30)
+    ]);
+    expect(entries).toHaveLength(2);
+    expect(entries[0].related.map((a) => a.id)).toEqual(['b']);
+  });
+  it('keeps different stories about the same country apart', () => {
+    const entries = clusterArticles([
+      art('a', 'tagesschau', 'Ukraine: Neue Drohnenangriffe auf Kiew'),
+      art('b', 'bbc', 'Ukraine wins Eurovision song contest', 20)
+    ]);
+    expect(entries).toHaveLength(2);
+  });
+});

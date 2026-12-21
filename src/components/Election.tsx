@@ -81,9 +81,9 @@ export function ElectionSheet({ e, onClose }: { e: CurrentElection; onClose: () 
             ))}
           </section>
           {p === undefined && <p class="muted small">Umfragen werden geladen …</p>}
-          {p && <ParliamentView p={p} seats={e.seats} title={e.parliament} />}
+          {p && <ParliamentView p={p} title={e.parliament} />}
           <p class="muted small credit">
-            {p ? 'Umfragen: dawum.de (ODbL). ' : ''}Sitze aus Umfragen sind eine Rechnung, kein Ergebnis.
+            {p ? 'Umfragen: dawum.de (ODbL). ' : ''}Umfragen sind keine Ergebnisse.
           </p>
         </div>
       </div>

@@ -2,7 +2,6 @@ import { useSwipeBack } from '../swipe';
 import { SectionHero } from './Hero';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ELECTIONS } from '../elections';
-import { eligible, sainteLague } from '../seats';
 import { BUNDESLAENDER } from '../sources';
 import { IconBack } from './Icons';
 
@@ -52,46 +51,6 @@ export function Bars({ results }: { results: Result[] }) {
   );
 }
 
-/** Parliament as a half circle of seats, left to right in the order given. */
-export function Hemicycle({ seats, total, note }: { seats: [string, number][]; total: number; note: string }) {
-  const dots = useMemo(() => {
-    const rows = total > 300 ? 11 : total > 120 ? 8 : 6;
-    const r0 = 40, r1 = 100;
-    const radii = Array.from({ length: rows }, (_, i) => r0 + ((r1 - r0) * i) / (rows - 1));
-    const sum = radii.reduce((a, b) => a + b, 0);
-    const per = radii.map((r) => Math.round((r / sum) * total));
-    per[per.length - 1] += total - per.reduce((a, b) => a + b, 0);
-    const pos: { x: number; y: number; a: number }[] = [];
-    radii.forEach((r, i) => {
-      for (let j = 0; j < per[i]; j++) {
-        const a = Math.PI * (1 - (per[i] === 1 ? 0.5 : j / (per[i] - 1)));
-        pos.push({ x: 110 + r * Math.cos(a), y: 108 - r * Math.sin(a), a });
-      }
-    });
-    pos.sort((p, q) => q.a - p.a);
-    const colors = seats.flatMap(([p, n]) => Array(n).fill(solid(p)));
-    const size = total > 300 ? 2.3 : total > 120 ? 3.6 : 5;
-    return pos.map((p, i) => ({ ...p, c: colors[i] ?? 'var(--line)', size }));
-  }, [seats, total]);
-  const majority = Math.floor(total / 2) + 1;
-  return (
-    <div class="hemi">
-      <svg viewBox="0 0 220 116" role="img" aria-label={seats.map(([p, n]) => `${p} ${n}`).join(', ')}>
-        {dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.size} fill={d.c} />)}
-        <text x="110" y="100" class="hemi-total">{total}</text>
-        <text x="110" y="112" class="hemi-sub">Mehrheit: {majority}</text>
-      </svg>
-      <div class="hemi-legend small">{seats.map(([p, n]) => <span key={p}><i style={{ background: solid(p) }} />{short(p)} {n}</span>)}</div>
-      <p class="muted small">{note}</p>
-    </div>
-  );
-}
-
-export function seatsFrom(results: Result[], total: number): [string, number][] {
-  const s = sainteLague(eligible(results), total);
-  return results.filter((r) => s[r.party]).map((r) => [r.party, s[r.party]]);
-}
-
 type GeoLib = typeof import('d3-geo');
 
 /** Map of the Länder, each in the colour of the party ahead in its polls. */
@@ -128,8 +87,7 @@ function StatesMap({ lands, picked, onPick }: { lands: Map<string, Parliament>; 
   );
 }
 
-export function ParliamentView({ p, seats, title }: { p: Parliament; seats?: number; title?: string }) {
-  const total = seats ?? 100;
+export function ParliamentView({ p, title }: { p: Parliament; title?: string }) {
   return (
     <>
       <section class="wx-panel glass">
@@ -139,14 +97,6 @@ export function ParliamentView({ p, seats, title }: { p: Parliament; seats?: num
           Mittel der jeweils neuesten Umfrage von {p.polls} {p.polls === 1 ? 'Institut' : 'Instituten'} (neueste vom {day(p.newest)}).
           {nextElection(p) ? ` Nächste Wahl: ${longDay(nextElection(p)!)}.` : ''}
         </p>
-      </section>
-      <section class="wx-panel glass">
-        <h2 class="group-title">{seats ? 'Sitze, wenn heute gewählt würde' : 'Sitzanteile, wenn heute gewählt würde'}</h2>
-        <Hemicycle
-          seats={seatsFrom(p.average, total)}
-          total={total}
-          note={seats ? `Rechnung aus dem Umfrage-Durchschnitt: ${seats} Sitze nach Sainte-Laguë, 5-%-Hürde, ohne Grundmandate.` : 'Rechnung aus dem Umfrage-Durchschnitt mit 5-%-Hürde, auf 100 Sitze. Die echte Größe des Landtags hängt vom Wahlergebnis ab.'}
-        />
       </section>
       <section class="wx-panel glass">
         <h2 class="group-title">Einzelne Umfragen</h2>
@@ -190,22 +140,22 @@ export function PollsSheet({ region, onClose }: { region: number; onClose: () =>
           {data === undefined && <p class="muted">Lädt …</p>}
           {data === null && <p class="muted">Die Umfragedaten sind gerade nicht verfügbar.</p>}
 
-          {data && tab === 'bund' && bund && <ParliamentView p={bund} seats={630} title="Bundestag" />}
+          {data && tab === 'bund' && bund && <ParliamentView p={bund} title="Bundestag" />}
 
           {data && tab === 'laender' && (
             <>
-              <label class="state-pick">
-                <span class="muted small">Land</span>
-                <select class="select" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value)}>
-                  {BUNDESLAENDER.map((b) => <option key={b} value={b}>{b}{lands.get(b) ? '' : ' (keine Umfrage)'}</option>)}
-                </select>
-              </label>
-              {lands.get(state) ? <ParliamentView p={lands.get(state)!} title={state} /> : <p class="muted">Für {state} gibt es gerade keine aktuelle Umfrage.</p>}
               <section class="wx-panel glass states-panel">
-                <h2 class="group-title">Alle Länder: wer vorne liegt</h2>
+                <h2 class="group-title">Wer vorne liegt</h2>
                 <StatesMap lands={lands} picked={state} onPick={setState} />
                 <p class="muted small">Farbe: Partei mit dem höchsten Umfragewert, kräftiger bei größerem Vorsprung. Tippe auf ein Land.</p>
+                <label class="state-pick">
+                  <span class="muted small">Land</span>
+                  <select class="select" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value)}>
+                    {BUNDESLAENDER.map((b) => <option key={b} value={b}>{b}{lands.get(b) ? '' : ' (keine Umfrage)'}</option>)}
+                  </select>
+                </label>
               </section>
+              {lands.get(state) ? <ParliamentView p={lands.get(state)!} title={state} /> : <p class="muted">Für {state} gibt es gerade keine aktuelle Umfrage.</p>}
               {upcoming.length > 0 && (
                 <section class="wx-panel glass">
                   <h2 class="group-title">Nächste Landtagswahlen</h2>
