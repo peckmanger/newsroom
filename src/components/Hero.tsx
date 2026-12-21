@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 
-export type Art = 'ukraine' | 'polls' | 'energy' | 'rail' | 'top' | 'wind' | 'sun' | 'leaf' | 'grid' | 'gas' | 'fuel';
+export type Art = 'ukraine' | 'polls' | 'energy' | 'rail' | 'top' | 'wind' | 'sun' | 'leaf' | 'grid' | 'gas' | 'fuel' | 'clock' | 'route' | 'station';
 
 /**
  * Line illustrations drawn for this app (no outside artwork). They sit in section headers and
@@ -104,6 +104,30 @@ export function Illustration({ art, class: cls = '' }: { art: Art; class?: strin
           <ellipse cx="60" cy="24" rx="30" ry="8" />
           <path d="M30 24v40c0 4 14 8 30 8s30-4 30-8V24" />
           <path d="M30 48c0 4 14 8 30 8s30-4 30-8" class="illu-fill" />
+        </svg>
+      );
+    case 'clock':
+      return (
+        <svg {...common}>
+          <circle cx="60" cy="45" r="30" class="illu-fill" />
+          <path d="M60 25v20l13 9M60 9v6M48 9h24" />
+        </svg>
+      );
+    case 'route':
+      return (
+        <svg {...common}>
+          <circle cx="22" cy="66" r="7" class="illu-fill" />
+          <circle cx="98" cy="24" r="7" class="illu-fill" />
+          <path d="M29 66h30c12 0 12-20 0-20H50c-12 0-12-22 0-22h41" stroke-dasharray="6 6" />
+        </svg>
+      );
+    case 'station':
+      return (
+        <svg {...common}>
+          <path d="M22 80V38l38-24 38 24v42" />
+          <rect x="44" y="46" width="32" height="34" rx="4" class="illu-fill" />
+          <circle cx="60" cy="32" r="6" />
+          <path d="M60 29v3l2 2M14 80h92" />
         </svg>
       );
     case 'fuel':
