@@ -26,3 +26,13 @@ describe('rail data', () => {
     expect(r.days).toEqual([['2026-11-01', 50], ['2026-11-02', null]]);
   });
 });
+
+// @ts-ignore plain JS build script
+import { toRow } from '../scripts/fetch-rail.mjs';
+describe('rail rows', () => {
+  it('names lines with their train type', () => {
+    const c = { delay: 'delay_in_min', canceled: 'arrival_is_canceled', station: 'station_name', type: 'train_type', line: 'line_number', time: 'time' };
+    const r = toRow({ delay_in_min: 4, arrival_is_canceled: false, station_name: 'Köln Hbf', train_type: 'RE', line_number: '1', time: new Date('2026-11-03T08:00:00Z') }, c);
+    expect(r).toMatchObject({ line: 'RE 1', day: '2026-11-03', canceled: false, delay: 4 });
+  });
+});

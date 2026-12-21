@@ -28,6 +28,8 @@ export function pickMonth(paths, now = new Date()) {
 }
 
 /** Finds our columns in the file, whatever their exact names. */
+export { toRow };
+
 export function pickColumns(names) {
   const find = (...res) => names.find((n) => res.some((re) => re.test(n)));
   return {
@@ -73,7 +75,7 @@ export function tally() {
       return {
         all: sum(all),
         kinds: Object.fromEntries(Object.entries(kinds).filter(([k]) => k !== 'other').map(([k, t]) => [k, sum(t)])),
-        worstStations: rank(stations, 3000, 10),
+        worstStations: rank(stations, 8000, 10),
         worstLines: rank(lines, 500, 10),
         days: [...days.entries()].sort().map(([day, t]) => [day, sum(t).onTime])
       };
@@ -81,7 +83,7 @@ export function tally() {
   };
 }
 
-const toRow = (o, c) => {
+function toRow(o, c) {
   const t = o[c.time];
   const d = t instanceof Date ? t : t != null ? new Date(typeof t === 'bigint' ? Number(t) : t) : null;
   return {
@@ -89,10 +91,11 @@ const toRow = (o, c) => {
     canceled: o[c.canceled] === true || o[c.canceled] === 1 || o[c.canceled] === 'true',
     station: o[c.station] ? String(o[c.station]) : '',
     type: o[c.type] ?? '',
-    line: o[c.line] ? String(o[c.line]) : '',
+    // A bare line number ("1") gets its train type in front ("RE 1").
+    line: o[c.line] ? (/^\d+$/.test(String(o[c.line])) ? `${o[c.type] ?? ''} ${o[c.line]}`.trim() : String(o[c.line])) : '',
     day: d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : ''
   };
-};
+}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const out = process.argv[2] ?? 'dist/feeds';
