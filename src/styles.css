@@ -635,3 +635,10 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .rank-n { width: 22px; font-size: 18px; font-weight: 800; color: #d97706; font-variant-numeric: tabular-nums; }
 .rank-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; font-size: 15px; }
 .rank-list b { font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* Pictures on cards: the outlet's own (Tagesschau) or a labelled symbol picture. */
+.fcard-body.has-pic { display: grid; grid-template-columns: 1fr 84px; gap: 12px; align-items: start; }
+.fcard-pic { width: 84px; height: 84px; margin-top: 10px; border-radius: 12px; object-fit: cover; background: var(--line); }
+.fcard-credit { margin-top: 6px; font-size: 0.6875em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-pic figcaption a { color: inherit; }
+.symbol-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--ink); font-weight: 600; font-size: 0.85em; }

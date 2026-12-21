@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseTagesschau } from '../src/tagesschau';
 
 describe('Tagesschau API mapping', () => {
-  it('keeps headline, teaser, date, link and breaking flag only', () => {
+  it('keeps headline, teaser, date, link, breaking flag and teaser picture', () => {
     const [a] = parseTagesschau({
       news: [
         {
@@ -28,6 +28,7 @@ describe('Tagesschau API mapping', () => {
       topline: 'Bundestag',
       summary: 'Der Bundestag hat abgestimmt.',
       link: 'https://www.tagesschau.de/inland/haushalt-100.html',
+      image: { src: 'https://images.tagesschau.de/a.jpg', alt: '', credit: 'Bild: tagesschau.de' },
       date: Date.parse('2026-12-19T20:00:00.000+01:00'),
       breaking: true,
       categories: ['inland'],

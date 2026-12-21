@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { useEffect, useState } from 'preact/hooks';
+import { usePicture } from '../symbols';
 import { useSwipeBack } from '../swipe';
 import { loadTagesschauText } from '../feeds';
 import { sourceById } from '../sources';
@@ -58,6 +59,8 @@ export function Reader({ article, others = [], onClose, onOpen }: { article: Art
   };
 
   const swipe = useSwipeBack(onClose);
+  const pic = usePicture(article);
+  const showPic = pic && body !== undefined && !body?.some((b) => b.kind === 'img');
 
   const share = () => {
     if (navigator.share) navigator.share({ title: article.title, url: article.link }).catch(() => undefined);
@@ -82,6 +85,15 @@ export function Reader({ article, others = [], onClose, onOpen }: { article: Art
           </div>
           {article.topline && <div class="topline">{article.topline}</div>}
           <h1>{article.title}</h1>
+          {showPic && (
+            <figure class="art-fig reader-pic">
+              <img src={pic.src} alt={pic.alt} decoding="async" />
+              <figcaption class="muted small">
+                {pic.symbol && <span class="symbol-tag">Symbolbild</span>}{' '}
+                {pic.link ? <a href={pic.link} target="_blank" rel="noopener">{pic.credit.replace(/^Symbolbild: /, '')}</a> : pic.credit}
+              </figcaption>
+            </figure>
+          )}
           {article.summary && !body && <p class="lead">{article.summary}</p>}
           {body === undefined && <p class="muted">Text wird geladen …</p>}
           {body && <div class="article-body" onClick={onBodyClick}>{body.map((b, i) => <BlockView key={i} b={b} />)}</div>}
