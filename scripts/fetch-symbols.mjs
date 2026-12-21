@@ -22,7 +22,8 @@ export function freeLicence(name) {
 export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|locator|orthographic|location|portrait/i.test(file);
 
 /** Plain text from the HTML Commons puts into Artist ("<a href=…>Name</a>"). */
-export const plain = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+const ENTITIES = { amp: '&', quot: '"', apos: "'", '#39': "'", '#039': "'", lt: '<', gt: '>', nbsp: ' ' };
+export const plain = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&(#0?39|[a-z]+);/g, (m, e) => ENTITIES[e] ?? ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 
 async function json(url) {
   const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' } });

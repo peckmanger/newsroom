@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { symbolKey } from '../src/symbols';
 import type { Article } from '../src/types';
 // @ts-expect-error plain JS build script
-import { freeLicence, unsuitable } from '../scripts/fetch-symbols.mjs';
+import { freeLicence, plain, unsuitable } from '../scripts/fetch-symbols.mjs';
 
 const art = (title: string, extra: Partial<Article> = {}): Article => ({ id: title, sourceId: 'bbc', title, link: 'https://example.org', date: 0, ...extra });
 
@@ -28,4 +28,8 @@ describe('Commons licence filter', () => {
     expect(unsuitable('Tokyo logo.png')).toBe(true);
     expect(unsuitable('Mount Fuji from Lake Kawaguchi.jpg')).toBe(false);
   });
+});
+
+describe('Commons credit text', () => {
+  it('decodes entities once', () => expect(plain('<a href="x">Max &amp; Co</a> &amp;quot;')).toBe('Max & Co &quot;'));
 });
