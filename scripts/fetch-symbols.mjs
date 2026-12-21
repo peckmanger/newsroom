@@ -31,22 +31,24 @@ async function json(url) {
   return r.json();
 }
 
-/** Wikidata image file name of an English Wikipedia article. */
-async function imageOf(title) {
+/** Wikidata image file names (P18) of an English Wikipedia article, photos first. */
+async function imagesOf(title) {
   const u = `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&format=json&origin=*`;
   const ent = Object.values((await json(u)).entities ?? {})[0];
   const shots = (ent?.claims?.P18 ?? []).map((c) => c.mainsnak?.datavalue?.value).filter(Boolean);
-  return shots.find((f) => !unsuitable(f));
+  return shots.filter((f) => !unsuitable(f));
 }
 
 /** Thumbnail address and credit of a Commons file, or null if its licence is not free enough. */
-async function infoOf(file) {
+async function infoOf(file, why) {
   const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=${WIDTH}&titles=${encodeURIComponent(`File:${file}`)}`;
   const page = Object.values((await json(u)).query?.pages ?? {})[0];
   const ii = page?.imageinfo?.[0];
   const m = ii?.extmetadata ?? {};
   const licence = plain(m.LicenseShortName?.value);
-  if (!ii?.thumburl || ii.mime !== 'image/jpeg' || !freeLicence(licence)) return null;
+  if (!ii?.thumburl) return why.push(`${file}: no thumbnail`), null;
+  if (!/^image\/(jpeg|png)$/.test(ii.mime)) return why.push(`${file}: ${ii.mime}`), null;
+  if (!freeLicence(licence)) return why.push(`${file}: licence "${licence}"`), null;
   return {
     thumb: ii.thumburl,
     author: plain(m.Artist?.value) || 'Wikimedia Commons',
@@ -66,15 +68,18 @@ async function main() {
   const known = existsSync(`${cache}/symbols.json`) ? JSON.parse(readFileSync(`${cache}/symbols.json`, 'utf8')) : {};
   const result = {};
   let fetched = 0, failed = 0;
+  const missing = [];
+  const errors = [];
   for (const [key, title] of Object.entries(catalog)) {
     if (key.startsWith('_')) continue;
     const file = `${key.replace(/[^a-z0-9]/g, '')}.jpg`;
     let entry = known[key];
     if (!entry || entry.title !== title || Date.now() - entry.at > MONTH || !existsSync(`${cache}/${file}`)) {
       try {
-        const name = await imageOf(title);
-        const info = name && (await infoOf(name));
-        if (!info) { console.log(`::notice::symbol ${key}: no free photo for "${title}"`); continue; }
+        const why = [];
+        let info = null;
+        for (const name of (await imagesOf(title)).slice(0, 3)) if ((info = await infoOf(name, why))) break;
+        if (!info) { missing.push(`${key} (${why.join('; ') || 'no photo on Wikidata'})`); continue; }
         const r = await fetch(info.thumb, { headers: { 'user-agent': UA } });
         if (!r.ok) throw new Error(`${r.status} thumbnail`);
         writeFileSync(`${cache}/${file}`, Buffer.from(await r.arrayBuffer()));
@@ -84,7 +89,7 @@ async function main() {
         await new Promise((ok) => setTimeout(ok, 300));
       } catch (e) {
         failed++;
-        console.log(`::warning::symbol ${key}: ${e.message}`);
+        errors.push(`${key}: ${e.message}`);
         if (!entry || !existsSync(`${cache}/${file}`)) continue;
       }
     }
@@ -94,7 +99,9 @@ async function main() {
   writeFileSync(`${cache}/symbols.json`, JSON.stringify(result));
   const published = Object.fromEntries(Object.entries(result).map(([k, { title, at, ...v }]) => [k, v]));
   writeFileSync(`${out}/symbols.json`, JSON.stringify(published));
-  console.log(`::notice::symbols: ${Object.keys(result).length} pictures (${fetched} fetched, ${failed} failed)`);
+  console.log(`::notice::symbols: ${Object.keys(result).length} pictures (${fetched} fetched, ${failed} failed, ${missing.length} without a free photo)`);
+  if (errors.length) console.log(`::warning::symbol errors: ${errors.join(' | ').slice(0, 3500)}`);
+  if (missing.length) console.log(`::notice::symbols without picture: ${missing.join(' | ').slice(0, 3500)}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
