@@ -48,6 +48,10 @@ jobs:
         run: node scripts/fetch-energy.mjs dist/feeds
         env:
           ENERGY_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/energy.json
+      - name: Fetch rail punctuality (monthly, open DB data)
+        run: node scripts/fetch-rail.mjs dist/feeds
+        env:
+          RAIL_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/rail.json
       - name: Fetch gas storage and fuel prices (only with keys)
         run: node scripts/fetch-gasfuel.mjs dist/feeds
         env:

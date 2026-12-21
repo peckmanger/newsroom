@@ -5,6 +5,7 @@ import { GlobeSheet } from './components/Globe';
 import { PollsSheet } from './components/Polls';
 import { EnergyLine, EnergySheet } from './components/Energy';
 import { SectionTile } from './components/Hero';
+import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { UkraineSheet } from './components/Ukraine';
 import { TsTopButton, TsTopSheet } from './components/TsTop';
@@ -28,7 +29,7 @@ import { isWeatherReport } from './weather';
 
 type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
-type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy';
+type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail';
 const HOUR = 60 * 60 * 1000;
 
 const sectionOf = (t: number, now: number) => {
@@ -225,10 +226,11 @@ export function App() {
             {election && <ElectionBanner e={election} onOpen={() => setSheet('election')} />}
             {tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
             <WeatherCard place={place} onOpen={() => setSheet('weather')} />
-            <div class="tiles tiles-3">
+            <div class="tiles tiles-4">
               <SectionTile art="ukraine" accent="#2563eb" title="Ukraine" sub="Karte und Lage" onOpen={() => setSheet('ukraine')} />
               <SectionTile art="polls" accent="#7c3aed" title="Umfragen" sub="Bund und Länder" onOpen={() => setSheet('polls')} />
               <SectionTile art="energy" accent="#0d9488" title="Energie" sub={<EnergyLine />} onOpen={() => setSheet('energy')} />
+              <SectionTile art="rail" accent="#d97706" title="Bahn" sub={<RailLine />} onOpen={() => setSheet('rail')} />
             </div>
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
             {topShown.length ? (
@@ -308,6 +310,7 @@ export function App() {
       {sheet === 'tstop' && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
       {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
+      {sheet === 'rail' && <RailSheet onClose={() => setSheet(null)} />}
       {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
       {open && <Reader key={open.id} article={open} others={othersFor(open)} onClose={() => setOpen(null)} onOpen={setOpen} />}
 
