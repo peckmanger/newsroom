@@ -60,3 +60,20 @@ describe('Tagesschau full text', () => {
     expect(mapTs({ title: 'a', details: 'https://evil.example/x.json' })?.detailsUrl).toBeUndefined();
   });
 });
+
+import { tsArticle } from '../src/tagesschau';
+describe('Tagesschau images and videos', () => {
+  it('puts the teaser image first and keeps videos', () => {
+    const b = tsArticle({
+      teaserImage: { title: 'Plenarsaal', copyright: 'dpa', imageVariants: { '16x9-960': 'https://images.tagesschau.de/a.jpg' } },
+      content: [
+        { type: 'text', value: 'Absatz' },
+        { type: 'video', video: { title: 'Bericht', streams: { h264m: 'https://media.tagesschau.de/v.mp4' }, teaserImage: { imageVariants: { '16x9-640': 'https://images.tagesschau.de/p.jpg' } } } },
+        { type: 'image_gallery', gallery: [{ alttext: 'Bild', imageVariants: { '16x9-960': 'http://insecure/x.jpg' } }] }
+      ]
+    } as any);
+    expect(b.map((x) => x.kind)).toEqual(['img', 'p', 'video']);
+    expect(b[0]).toMatchObject({ src: 'https://images.tagesschau.de/a.jpg', caption: 'Plenarsaal · Bild: dpa' });
+    expect(b[2]).toMatchObject({ src: 'https://media.tagesschau.de/v.mp4', poster: 'https://images.tagesschau.de/p.jpg' });
+  });
+});

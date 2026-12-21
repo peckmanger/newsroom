@@ -1,3 +1,5 @@
+import { useSwipeBack } from '../swipe';
+import { SectionHero } from './Hero';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ELECTIONS } from '../elections';
 import { eligible, sainteLague } from '../seats';
@@ -162,28 +164,26 @@ export function ParliamentView({ p, seats, title }: { p: Parliament; seats?: num
 
 /** Election polls: own charts and maps from the open DAWUM database. */
 export function PollsSheet({ region, onClose }: { region: number; onClose: () => void }) {
+  const swipe = useSwipeBack(onClose);
   const [data, setData] = useState<Polls | null | undefined>(undefined);
-  const [tab, setTab] = useState<'bund' | 'laender' | 'europa'>('bund');
+  const [tab, setTab] = useState<'bund' | 'laender'>('bund');
   const [state, setState] = useState(region > 0 ? BUNDESLAENDER[region - 1] : 'Nordrhein-Westfalen');
   useEffect(() => void loadPolls().then(setData), []);
 
   const bund = data?.parliaments.find((p) => /bundestag/i.test(p.name));
-  const eu = data?.parliaments.find((p) => /europ/i.test(p.name));
   const lands = useMemo(() => new Map((data?.parliaments ?? []).flatMap((p) => { const n = stateName(p); return n ? [[n, p] as const] : []; })), [data]);
   const upcoming = ELECTIONS.filter((e) => e.kind === 'land' && e.parliament && Date.parse(e.date) > Date.now() - 86400000);
-  const abroad = ELECTIONS.filter((e) => e.kind === 'national' && new Date(e.date).getTime() > Date.now() - 86400000);
 
   return (
-    <div class="reader polls-sheet" role="dialog" aria-modal="true" aria-label="Umfragen">
+    <div class="reader polls-sheet" role="dialog" aria-modal="true" aria-label="Umfragen" {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>
       <div class="reader-scroll">
+        <SectionHero kicker="Wahlen" title="Umfragen" sub="Was Deutschland wählen würde, im Bund und in den Ländern." art="polls" accent="#7c3aed" />
         <div class="reader-content">
-          <div class="polls-kicker">Wahlen und Umfragen</div>
-          <h1 class="globe-title">Umfragen</h1>
           <div class={`segments glass polls-tabs seg-${tab}`} role="tablist" aria-label="Ebene">
-            {([['bund', 'Bund'], ['laender', 'Länder'], ['europa', 'Europa und Welt']] as const).map(([v, n]) => (
+            {([['bund', 'Bundestag'], ['laender', 'Landtage']] as const).map(([v, n]) => (
               <button key={v} role="tab" aria-selected={tab === v} class={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{n}</button>
             ))}
           </div>
@@ -194,8 +194,15 @@ export function PollsSheet({ region, onClose }: { region: number; onClose: () =>
 
           {data && tab === 'laender' && (
             <>
+              <label class="state-pick">
+                <span class="muted small">Land</span>
+                <select class="select" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value)}>
+                  {BUNDESLAENDER.map((b) => <option key={b} value={b}>{b}{lands.get(b) ? '' : ' (keine Umfrage)'}</option>)}
+                </select>
+              </label>
+              {lands.get(state) ? <ParliamentView p={lands.get(state)!} title={state} /> : <p class="muted">Für {state} gibt es gerade keine aktuelle Umfrage.</p>}
               <section class="wx-panel glass states-panel">
-                <h2 class="group-title">Wer vorne liegt</h2>
+                <h2 class="group-title">Alle Länder: wer vorne liegt</h2>
                 <StatesMap lands={lands} picked={state} onPick={setState} />
                 <p class="muted small">Farbe: Partei mit dem höchsten Umfragewert, kräftiger bei größerem Vorsprung. Tippe auf ein Land.</p>
               </section>
@@ -204,29 +211,11 @@ export function PollsSheet({ region, onClose }: { region: number; onClose: () =>
                   <h2 class="group-title">Nächste Landtagswahlen</h2>
                   {upcoming.slice(0, 6).map((e) => (
                     <button key={e.id} class="globe-row poll-next" onClick={() => setState(e.parliament!)}>
-                      <span class="flag-dot" style={{ background: `linear-gradient(90deg, ${e.colors.join(', ')})` }} />
                       <span class="grow">{e.parliament}</span><span class="muted">{longDay(e.date)}</span>
                     </button>
                   ))}
                 </section>
               )}
-              {lands.get(state) ? <ParliamentView p={lands.get(state)!} title={state} /> : <p class="muted">Für {state} gibt es gerade keine Umfrage.</p>}
-            </>
-          )}
-
-          {data && tab === 'europa' && (
-            <>
-              {eu && <ParliamentView p={eu} title="Europawahl in Deutschland" seats={96} />}
-              <section class="wx-panel glass">
-                <h2 class="group-title">Wahltermine im Ausland</h2>
-                {abroad.map((e) => (
-                  <div key={e.id} class="globe-row poll-next">
-                    <span class="flag-dot" style={{ background: `linear-gradient(90deg, ${e.colors.join(', ')})` }} />
-                    <span class="grow">{e.name}</span><span class="muted">{longDay(e.date)}</span>
-                  </div>
-                ))}
-                <p class="muted small">Für andere Länder gibt es keine offene Umfrage-Datenbank wie DAWUM. Die App zeigt deshalb nur die Termine.</p>
-              </section>
             </>
           )}
 

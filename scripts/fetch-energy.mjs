@@ -58,23 +58,6 @@ export function mix(json) {
   return { t: cut(hours), groups: Object.fromEntries(GROUPS.map(([id]) => [id, cut(series[id])])), share: shareNow, types: [...seen] };
 }
 
-/** Day-ahead prices, hourly means in ct/kWh (API gives EUR/MWh). */
-export function prices(json) {
-  const t = json?.unix_seconds ?? [];
-  const p = json?.price ?? [];
-  if (!t.length || !p.length) throw new Error(`price: unexpected shape (${Object.keys(json ?? {}).join(',')})`);
-  const by = new Map();
-  t.forEach((s, i) => {
-    if (p[i] == null) return;
-    const h = Math.floor(s / HOUR) * HOUR;
-    const c = by.get(h) ?? { s: 0, n: 0 };
-    c.s += p[i]; c.n++;
-    by.set(h, c);
-  });
-  const hours = [...by.keys()].sort((a, b) => a - b);
-  return { t: hours, ct: hours.map((h) => Math.round((by.get(h).s / by.get(h).n) / 10 * 100) / 100), unit: json.unit ?? 'EUR / MWh', license: json.license_info ?? '' };
-}
-
 /** Last 30 days of the daily renewable share in percent. */
 export function renShare(json) {
   const days = json?.days ?? [];
@@ -118,12 +101,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const fresh = prev && now - (prev.slowAt ?? 0) < 6 * HOUR * 1000;
   const result = { at: now, source: 'Energy-Charts, Fraunhofer ISE', license: 'CC BY 4.0', slowAt: fresh ? prev.slowAt : now };
   try { result.mix = mix(await get('/public_power?country=de')); } catch (e) { warn('Energy mix', e); result.mix = prev?.mix; }
-  try {
-    const p = prices(await get('/price?bzn=DE-LU'));
-    // Only publish prices if the API states an open licence for them.
-    if (!p.license || /cc ?by|creative commons/i.test(p.license)) result.price = p;
-    else warn('Energy price licence', p.license);
-  } catch (e) { warn('Energy price', e); result.price = prev?.price; }
   if (fresh) {
     result.renShare = prev.renShare;
     result.installed = prev.installed;
@@ -138,7 +115,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   writeFileSync(`${out}/energy.json`, JSON.stringify(result));
   const m = result.mix;
-  const msg = `mix ${m ? `${m.t.length} h, share ${m.share}, types ${m.types.join('/')}` : 'none'}; price ${result.price ? `${result.price.t.length} h (${result.price.license || 'no licence field'})` : 'none'}; ren ${result.renShare?.length ?? 0} days; installed ${result.installed?.length ?? 0} years`;
+  const msg = `mix ${m ? `${m.t.length} h, share ${m.share}, types ${m.types.join('/')}` : 'none'}; ren ${result.renShare?.length ?? 0} days; installed ${result.installed?.length ?? 0} years`;
   console.log(`energy: ${msg}`);
   if (gh) console.log(`::notice title=Energy::${msg}`);
 }

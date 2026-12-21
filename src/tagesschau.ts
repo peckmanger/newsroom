@@ -2,12 +2,37 @@ import type { Article, Block } from './types';
 
 // Shapes of the Tagesschau API (https://github.com/bundesAPI/tagesschau-api), only the fields we use.
 // The list shows headline, teaser and link; the article text is loaded from `details` when opened (no images).
+interface TsImage { alttext?: string; title?: string; copyright?: string; imageVariants?: Record<string, string> }
+interface TsVideo { title?: string; streams?: Record<string, string>; teaserImage?: TsImage }
 interface TsContent {
   type: string;
   value?: string;
   quotation?: { text?: string };
   list?: { items?: string[] };
+  gallery?: TsImage[];
+  image?: TsImage;
+  video?: TsVideo;
 }
+
+const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : undefined);
+/** Picks a phone-sized 16:9 variant of a Tagesschau image. */
+export function tsImageUrl(img?: TsImage): string | undefined {
+  const v = img?.imageVariants;
+  if (!v) return undefined;
+  return https(v['16x9-960'] ?? v['16x9-640'] ?? v['16x9-1280'] ?? Object.values(v)[0]);
+}
+const imageBlock = (img?: TsImage): Block | null => {
+  const src = tsImageUrl(img);
+  if (!src) return null;
+  const caption = [img?.title, img?.copyright ? `Bild: ${img.copyright}` : ''].filter(Boolean).join(' · ');
+  return { kind: 'img', src, alt: img?.alttext ?? img?.title ?? '', caption: caption || undefined };
+};
+const videoBlock = (v?: TsVideo): Block | null => {
+  const s = v?.streams ?? {};
+  // Plain MP4 plays inline on iPhone; HLS (adaptivestreaming) works in Safari too.
+  const src = https(s.h264m ?? s.h264l ?? s.h264s ?? s.adaptivestreaming);
+  return src ? { kind: 'video', src, poster: tsImageUrl(v?.teaserImage), title: v?.title } : null;
+};
 export interface TsItem {
   sophoraId?: string;
   externalId?: string;
@@ -22,6 +47,7 @@ export interface TsItem {
   type?: string;
   ressort?: string;
   tags?: { tag?: string }[];
+  teaserImage?: TsImage;
 }
 
 export function mapTagesschau(item: TsItem, sourceId = 'tagesschau', rank?: number): Article | null {
@@ -44,10 +70,21 @@ export function mapTagesschau(item: TsItem, sourceId = 'tagesschau', rank?: numb
 
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** Turns API content blocks into reader blocks: text, headings, quotes and lists only. */
+/** Turns an article from the API into reader blocks: lead image, text, images and videos. */
+export function tsArticle(json: { content?: TsContent[]; teaserImage?: TsImage }): Block[] {
+  const lead = imageBlock(json.teaserImage);
+  const body = tsBlocks(json.content);
+  return lead && !body.some((b) => b.kind === 'img' && b.src === (lead as { src: string }).src) ? [lead, ...body] : body;
+}
+
+/** Turns API content blocks into reader blocks. */
 export function tsBlocks(content: TsContent[] | undefined): Block[] {
   const out: Block[] = [];
+  const push = (b: Block | null) => b && out.push(b);
   for (const c of content ?? []) {
+    if (c.type === 'image_gallery') { push(imageBlock(c.gallery?.[0])); continue; }
+    if (c.type === 'image') { push(imageBlock(c.image)); continue; }
+    if (c.type === 'video') { push(videoBlock(c.video)); continue; }
     if (c.type === 'text' && c.value) out.push({ kind: 'p', html: c.value });
     else if (c.type === 'headline' && c.value) out.push({ kind: 'h', html: c.value.replace(/<\/?h\d[^>]*>/g, '') });
     else if (c.type === 'quotation' && c.quotation?.text) out.push({ kind: 'quote', html: escapeHtml(c.quotation.text) });

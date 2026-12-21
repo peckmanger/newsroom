@@ -19,8 +19,8 @@ export interface Article {
   detailsUrl?: string;
 }
 
-/** One paragraph, heading, quote or list of a Tagesschau article. `html` is sanitised before it is shown. */
-export interface Block {
-  kind: 'p' | 'h' | 'quote' | 'list';
-  html: string;
-}
+/** One part of a Tagesschau article. Text `html` is sanitised before it is shown. */
+export type Block =
+  | { kind: 'p' | 'h' | 'quote' | 'list'; html: string }
+  | { kind: 'img'; src: string; alt: string; caption?: string }
+  | { kind: 'video'; src: string; poster?: string; title?: string };

@@ -1,3 +1,4 @@
+import { useSwipeBack } from '../swipe';
 import { useEffect, useState } from 'preact/hooks';
 import { currentElection, ELECTIONS, type Election } from '../elections';
 import { IconBack } from './Icons';
@@ -50,10 +51,11 @@ export function ElectionBanner({ e, onOpen }: { e: CurrentElection; onOpen: () =
 }
 
 export function ElectionSheet({ e, onClose }: { e: CurrentElection; onClose: () => void }) {
+  const swipe = useSwipeBack(onClose);
   const p = usePoll(e);
   const german = e.kind !== 'national';
   return (
-    <div class="reader election-sheet" role="dialog" aria-modal="true" aria-label={e.name}>
+    <div class="reader election-sheet" role="dialog" aria-modal="true" aria-label={e.name} {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>

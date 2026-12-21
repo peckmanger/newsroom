@@ -1,3 +1,4 @@
+import { useSwipeBack } from '../swipe';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadArchive, search } from '../history';
 import { sourceById } from '../sources';
@@ -16,6 +17,7 @@ const dayLabel = (t: number) => {
 
 /** Search across all sources: what this device has seen plus the seven-day headline archive. */
 export function SearchSheet({ history, sourceIds, onClose, onOpen }: { history: Article[]; sourceIds: Set<string>; onClose: () => void; onOpen: (a: Article) => void }) {
+  const swipe = useSwipeBack(onClose);
   const [q, setQ] = useState('');
   const [archive, setArchive] = useState<Article[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -36,7 +38,7 @@ export function SearchSheet({ history, sourceIds, onClose, onOpen }: { history: 
   }, [results]);
 
   return (
-    <div class="reader search-sheet" role="dialog" aria-modal="true" aria-label="Suche">
+    <div class="reader search-sheet" role="dialog" aria-modal="true" aria-label="Suche" {...swipe}>
       <div class="search-bar glass-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
         <input ref={input} class="text-input search-input" type="search" enterkeyhint="search" placeholder="Nachrichten der letzten 7 Tage durchsuchen" aria-label="Suchbegriff" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />

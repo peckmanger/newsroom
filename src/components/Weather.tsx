@@ -1,3 +1,4 @@
+import { useSwipeBack } from '../swipe';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { store } from '../storage';
 import type { Article } from '../types';
@@ -85,11 +86,12 @@ function PlacePicker({ onPick }: { onPick: (p: Place | null) => void }) {
 
 /** Full forecast: now, next 24 hours, 7 days, plus the Tagesschau weather reports as links. */
 export function WeatherSheet({ place, reports, onClose, onOpenReport }: { place: Place; reports: Article[]; onClose: () => void; onOpenReport: (a: Article) => void }) {
+  const swipe = useSwipeBack(onClose);
   const { data, error } = useForecast(place);
   const [picking, setPicking] = useState(false);
   const d = data && describe(data.current.code);
   return (
-    <div class={`reader weather-sheet sky-${d?.sky ?? 'cloudy'} ${data && !data.current.isDay ? 'night' : ''}`} role="dialog" aria-modal="true" aria-label={`Wetter in ${place.name}`}>
+    <div class={`reader weather-sheet sky-${d?.sky ?? 'cloudy'} ${data && !data.current.isDay ? 'night' : ''}`} role="dialog" aria-modal="true" aria-label={`Wetter in ${place.name}`} {...swipe}>
       <div class="reader-bar">
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
         <button class="btn glass-btn" onClick={() => setPicking(!picking)}>{picking ? 'Fertig' : 'Ort ändern'}</button>
