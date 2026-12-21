@@ -31,12 +31,17 @@ async function json(url) {
   return r.json();
 }
 
-/** Wikidata image file names (P18) of an English Wikipedia article, photos first. */
+const photos = (ent) => (ent?.claims?.P18 ?? []).map((c) => c.mainsnak?.datavalue?.value).filter((f) => f && !unsuitable(f));
+
+/** Wikidata image file names (P18) of an English Wikipedia article; for a country without one, its capital's. */
 async function imagesOf(title) {
-  const u = `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&format=json&origin=*`;
+  const u = `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&format=json`;
   const ent = Object.values((await json(u)).entities ?? {})[0];
-  const shots = (ent?.claims?.P18 ?? []).map((c) => c.mainsnak?.datavalue?.value).filter(Boolean);
-  return shots.filter((f) => !unsuitable(f));
+  const own = photos(ent);
+  const capital = ent?.claims?.P36?.[0]?.mainsnak?.datavalue?.value?.id;
+  if (own.length || !/^Q\d+$/.test(capital ?? '')) return own;
+  const cap = (await json(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${capital}&props=claims&format=json`)).entities?.[capital];
+  return photos(cap);
 }
 
 /** Thumbnail address and credit of a Commons file, or null if its licence is not free enough. */
