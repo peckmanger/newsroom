@@ -23,3 +23,14 @@ describe('topic filter', () => {
     expect(muteFilter(false, ['promi'])(a('Promi-Hochzeit in Kalifornien'))).toBe(true);
   });
 });
+
+import { stripHtml } from '../src/rss';
+describe('stripHtml', () => {
+  it('drops tags, scripts and comments and decodes entities', () => {
+    expect(stripHtml('<p>Merz &amp; Scholz:<br/> &bdquo;Einigung&ldquo; &#8211; <b>jetzt</b><script>alert(1)</script><!-- x --></p>')).toBe('Merz & Scholz: „Einigung“ – jetzt');
+  });
+  it('keeps decoded angle brackets as text, not markup', () => {
+    expect(stripHtml('a &lt;img src=x onerror=alert(1)&gt; b')).toBe('a <img src=x onerror=alert(1)> b');
+  });
+  it('leaves plain text alone', () => expect(stripHtml('Nur Text  mit   Leerzeichen')).toBe('Nur Text mit Leerzeichen'));
+});
