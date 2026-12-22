@@ -76,7 +76,7 @@ function PlacePicker({ onPick }: { onPick: (p: Place | null) => void }) {
   const locate = () =>
     navigator.geolocation?.getCurrentPosition(
       (pos) => onPick({ name: 'Mein Standort', lat: Math.round(pos.coords.latitude * 100) / 100, lon: Math.round(pos.coords.longitude * 100) / 100 }),
-      () => alert('Standort nicht verfügbar. Erlaube den Zugriff in den iOS-Einstellungen oder suche einen Ort.')
+      () => alert('Standort nicht verfügbar. Erlaube den Zugriff in den Einstellungen deines Geräts oder suche einen Ort.')
     );
   return (
     <div class="place-picker">

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useBack } from './back';
 import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
@@ -21,6 +22,7 @@ import { muteFilter } from './filter';
 import { regionOf } from './geo';
 import { breakingSince, remember, useHistory } from './history';
 import { BUNDESLAENDER, REGION_LABEL, SOURCES, sourceById, type Region } from './sources';
+import { useStatusBar } from './statusbar';
 import { store, useStore } from './storage';
 import { topEntries } from './top';
 import { TOPICS, topicsOf } from './topics';
@@ -187,7 +189,6 @@ export function App() {
     setTab(t);
     setOpen(null);
     setSheet(null);
-    history_replace(t);
     window.scrollTo({ top: 0 });
     main.current?.scrollTo({ top: 0 });
   };
@@ -218,6 +219,17 @@ export function App() {
     setChip(id);
     setTopic('all');
   };
+  // Pages on top of the tab, for the back gesture. On the desktop an article beside its list covers nothing.
+  const articleOnTop = !!open && (!wide || (!!paneSheet && !ukraineList));
+  useBack(
+    (sheet ? 1 : 0) + (articleOnTop ? 1 : 0),
+    (n) => {
+      if (articleOnTop) setOpen(null);
+      if (n === 0) setSheet(null);
+    },
+    tab === 'top' ? location.pathname : `#${tab}`
+  );
+  useStatusBar([settings.theme, tab, sheet, open?.id, wide]);
   useLayoutEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
@@ -424,5 +436,3 @@ export function App() {
     </div>
   );
 }
-
-const history_replace = (t: Tab) => window.history.replaceState(null, '', t === 'top' ? location.pathname : `#${t}`);

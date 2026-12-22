@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { cleanProxy } from '../feeds';
 import { SPORT_WORDS } from '../filter';
+import { isAndroid, isInstalled, isIOS, useInstall } from '../platform';
 import { BUNDESLAENDER, LANGUAGES, REGION_LABEL, SOURCES, type Region } from '../sources';
 import { TOPICS } from '../topics';
 import { store, useStore, type Settings as S } from '../storage';
@@ -33,7 +34,8 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
     a.href = URL.createObjectURL(blob);
     a.download = `newsroom-einstellungen-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    // Chrome on Android starts the download a moment later.
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
   };
   const importFile = async (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
@@ -159,10 +161,10 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
 
       <section class="card group">
         <h2 class="group-title">Daten</h2>
-        <p class="muted small">Alles wird nur auf diesem Gerät gespeichert. Sichere es ab und zu als Datei, denn iOS kann Daten von Web-Apps löschen.</p>
+        <p class="muted small">Alles wird nur auf diesem Gerät gespeichert. Sichere es ab und zu als Datei, denn {isIOS ? 'iOS' : 'der Browser'} kann Daten von Web-Apps löschen.</p>
         <div class="btn-row">
           <button class="btn" onClick={exportFile}>Exportieren</button>
-          <label class="btn">Importieren<input type="file" accept="application/json" onChange={importFile} hidden /></label>
+          <label class="btn">Importieren<input type="file" accept="application/json,.json" onChange={importFile} hidden /></label>
           <button class="btn danger" onClick={() => confirm('Alle Einstellungen, Merkliste und Gelesen-Status löschen?') && store.reset()}>Zurücksetzen</button>
         </div>
 
@@ -188,10 +190,30 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
         </details>
       </section>
 
-      <section class="card group">
-        <h2 class="group-title">Auf dem iPhone installieren</h2>
-        <p class="muted small">In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach die App immer vom Home-Bildschirm öffnen: Safari und die installierte App speichern Einstellungen getrennt.</p>
-      </section>
+      <InstallHelp />
     </div>
+  );
+}
+
+/** How to install the app on this device; nothing once it runs installed (except on iOS, where the hint always shows). */
+function InstallHelp() {
+  const install = useInstall();
+  if (isInstalled() && !isIOS) return null;
+  return (
+    <section class="card group">
+      <h2 class="group-title">{isAndroid ? 'Auf Android installieren' : isIOS ? 'Auf dem iPhone installieren' : 'App installieren'}</h2>
+      {install ? (
+        <>
+          <p class="muted small">Newsroom bekommt ein eigenes Symbol und öffnet sich ohne Browserleiste.</p>
+          <div class="btn-row"><button class="btn" onClick={install}>Installieren</button></div>
+        </>
+      ) : isAndroid ? (
+        <p class="muted small">In Chrome oben rechts auf die drei Punkte tippen, dann „Zum Startbildschirm hinzufügen“ und „Installieren“.</p>
+      ) : isIOS ? (
+        <p class="muted small">In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach die App immer vom Home-Bildschirm öffnen: Safari und die installierte App speichern Einstellungen getrennt.</p>
+      ) : (
+        <p class="muted small">In Chrome oder Edge auf das Installieren-Symbol in der Adressleiste klicken. In Safari auf dem Mac: Ablage, dann „Zum Dock hinzufügen“.</p>
+      )}
+    </section>
   );
 }
