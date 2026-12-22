@@ -66,7 +66,7 @@ GitHub pauses scheduled runs in repositories with no activity for 60 days. If th
 
 ## Logo
 
-The icon in use is `design/logo/d-glas.svg` (a frosted glass sheet of headlines over a red live dot). Older drafts are in the same folder. `public/icon.svg` is the one in use; after changing it, run `npm run icons` (needs Google Chrome and ImageMagick) to render the PNG icons.
+The icon in use is `design/logo/e-glas-adaptiv.svg` (a frosted glass sheet of headlines over a red live dot). iOS has no documented way for a web app to supply a dark icon and darkens the picture's background itself, so every shape is a mid-tone that reads on white and on black. `e-glas-mono.svg` is the one-colour version for Android themed icons. Older drafts are in the same folder. `public/icon.svg` is the one in use; after changing it, run `npm run icons` (needs Google Chrome and ImageMagick) to render the PNG icons.
 
 ## Adding or changing a source
 
