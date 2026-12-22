@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { App } from './app';
 import { Gate } from './components/Gate';
 import { isUnlocked } from './gate';
@@ -11,7 +11,10 @@ Object.keys(localStorage).filter((k) => k.startsWith('nr.cache.')).forEach((k) =
 
 requestPersistence();
 function Root() {
-  const [open, setOpen] = useState(isUnlocked);
+  // null while the stored key is checked, which takes a moment.
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => void isUnlocked().then(setOpen, () => setOpen(false)), []);
+  if (open === null) return null;
   return open ? <App /> : <Gate onUnlock={() => setOpen(true)} />;
 }
 

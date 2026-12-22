@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { useEffect, useState } from 'preact/hooks';
+import { copyUrl, readCopy } from './gate';
 import type { Article } from './types';
 
 /**
@@ -60,8 +61,8 @@ interface ArchiveEntry { s: string; t: string; l: string; d: number }
 
 let archive: Promise<Article[]> | null = null;
 export function loadArchive(): Promise<Article[]> {
-  archive ??= fetch(`${import.meta.env.BASE_URL}feeds/archive.json`)
-    .then((r) => (r.ok ? r.json() : []))
+  archive ??= fetch(copyUrl('archive.json'))
+    .then(async (r) => (r.ok ? JSON.parse(await readCopy('archive.json', r)) : []))
     .then((list: ArchiveEntry[]) => list.map((e) => ({ id: `${e.s}:${e.l}`, sourceId: e.s, title: e.t, link: e.l, date: e.d })))
     .catch(() => {
       archive = null;

@@ -3,9 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  # Refresh the feed copies every 15 minutes (GitHub may run it a few minutes late).
+  # Refresh the feed copies once an hour (GitHub often starts scheduled runs late or skips some).
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 # Least privilege: everything reads only; the deploy job alone may publish to Pages.
@@ -31,11 +31,14 @@ jobs:
         env:
           # Optional: the address of your own feed proxy (see README).
           VITE_PROXY_URL: ${{ vars.PROXY_URL }}
-          # Optional: the access code (see README). Only a salted hash of it goes into the app.
+          # The access code (see README). Only a check value made from it goes into the app.
           ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
       - name: Fetch feed copies
         run: node scripts/fetch-feeds.mjs dist/feeds
         env:
+          # Encrypts the copies. Without it the run stops, so readable copies are never published.
+          ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
+          REQUIRE_CODE: '1'
           ARCHIVE_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/archive.json
       - name: Fetch polls (DAWUM)
         run: node scripts/fetch-polls.mjs dist/feeds

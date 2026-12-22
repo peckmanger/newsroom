@@ -18,8 +18,12 @@ export function freeLicence(name) {
   return /^(public domain|pd\b|cc0|cc[ -]by(-sa)?[ -]\d)/.test(n);
 }
 
+/** CC BY and CC BY-SA require naming the author, so a file without one cannot be used. */
+const NO_AUTHOR = 'Wikimedia Commons';
+export const needsAuthor = (licence) => /^cc[ -]by/i.test(licence);
+
 /** Files that are not photos of a place or thing: flags, logos, maps, coats of arms, drawings. */
-export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|locator|orthographic|location|portrait/i.test(file);
+export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|topo\b|topographic|locator|orthographic|location|portrait/i.test(file);
 
 /** Plain text from the HTML Commons puts into Artist ("<a href=…>Name</a>"). */
 const ENTITIES = { amp: '&', quot: '"', apos: "'", '#39': "'", '#039': "'", lt: '<', gt: '>', nbsp: ' ' };
@@ -54,9 +58,11 @@ async function infoOf(file, why) {
   if (!ii?.thumburl) return why.push(`${file}: no thumbnail`), null;
   if (!/^image\/(jpeg|png)$/.test(ii.mime)) return why.push(`${file}: ${ii.mime}`), null;
   if (!freeLicence(licence)) return why.push(`${file}: licence "${licence}"`), null;
+  const author = plain(m.Artist?.value);
+  if (!author && needsAuthor(licence)) return why.push(`${file}: no author given`), null;
   return {
     thumb: ii.thumburl,
-    author: plain(m.Artist?.value) || 'Wikimedia Commons',
+    author: author || NO_AUTHOR,
     licence,
     licenceUrl: /^https?:\/\//.test(m.LicenseUrl?.value ?? '') ? m.LicenseUrl.value : undefined,
     page: ii.descriptionurl,
@@ -79,6 +85,8 @@ async function main() {
     if (key.startsWith('_')) continue;
     const file = `${key.replace(/[^a-z0-9]/g, '')}.jpg`;
     let entry = known[key];
+    // Pictures kept from before the author check are looked up again.
+    if (entry && entry.author === NO_AUTHOR && needsAuthor(entry.licence)) entry = undefined;
     if (!entry || entry.title !== title || Date.now() - entry.at > MONTH || !existsSync(`${cache}/${file}`)) {
       try {
         const why = [];

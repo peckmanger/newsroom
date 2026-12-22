@@ -37,5 +37,5 @@ export function usePicture(a: Article): Picture | undefined {
   if (a.image) return a.image;
   const s = key ? symbols?.[key] : undefined;
   if (!s) return undefined;
-  return { src: `${import.meta.env.BASE_URL}feeds/${s.src}`, alt: s.alt, credit: `Symbolbild: ${s.author}, ${s.licence}, Wikimedia Commons`, link: s.page ?? s.licenceUrl, symbol: true };
+  return { src: `${import.meta.env.BASE_URL}feeds/${s.src}`, alt: s.alt, credit: `Symbolbild: ${s.author}, ${s.licence}, Wikimedia Commons`, link: s.page ?? s.licenceUrl, licence: s.licence, licenceUrl: s.licenceUrl, symbol: true };
 }

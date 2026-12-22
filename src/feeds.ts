@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { copyUrl, readCopy } from './gate';
 import { parseFeed } from './rss';
 import { SOURCES, type Source } from './sources';
 import { parseTagesschau, tsArticle } from './tagesschau';
@@ -46,30 +47,27 @@ function viaProxy(proxyUrl: string, target: string): string {
   return u.toString();
 }
 
-async function get200(url: string): Promise<string> {
+async function get200(url: string, read = (res: Response) => res.text()): Promise<string> {
   const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout?.(15_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
+  return read(res);
 }
 
 /**
  * Tries each address in turn and returns the first answer that also parses. A wrong proxy or a
  * page that is not a feed therefore falls through to the next address instead of failing.
  */
-async function firstParsed<T>(urls: string[], parse: (text: string) => T): Promise<{ value: T; url: string }> {
+async function firstParsed<T>(urls: string[], parse: (text: string) => T, readers: Record<string, (res: Response) => Promise<string>> = {}): Promise<{ value: T; url: string }> {
   let lastError: unknown;
   for (const url of urls) {
     try {
-      return { value: parse(await get200(url)), url };
+      return { value: parse(await get200(url, readers[url])), url };
     } catch (e) {
       lastError = e;
     }
   }
   throw lastError instanceof Error ? lastError : new Error('Netzwerkfehler');
 }
-
-/** The copy of a feed that GitHub Actions saves with every deploy (see scripts/fetch-feeds.mjs). */
-const copyUrl = (id: string) => `${import.meta.env.BASE_URL}feeds/${id}.xml`;
 
 export async function fetchSource(source: Source, rawProxy: string, region: number): Promise<{ articles: Article[]; via: CacheEntry['via'] }> {
   const proxyUrl = cleanProxy(rawProxy);
@@ -90,10 +88,12 @@ export async function fetchSource(source: Source, rawProxy: string, region: numb
   }
   // Order: your own proxy (live), then the copy on GitHub Pages, then the outlet directly
   // (which most outlets block in the browser).
-  const urls = [...(proxyUrl ? [viaProxy(proxyUrl, source.url)] : []), copyUrl(source.id), source.url];
-  const { value: parsed, url } = await firstParsed(urls, (t) => parseFeed(t, source.id));
+  const file = `${source.id}.xml`;
+  const copy = copyUrl(file); // saved by GitHub Actions with every deploy (see scripts/fetch-feeds.mjs)
+  const urls = [...(proxyUrl ? [viaProxy(proxyUrl, source.url)] : []), copy, source.url];
+  const { value: parsed, url } = await firstParsed(urls, (t) => parseFeed(t, source.id), { [copy]: (res) => readCopy(file, res) });
   const articles = source.breaking ? parsed.map((a) => ({ ...a, breaking: true })) : parsed;
-  return { articles, via: url === copyUrl(source.id) ? 'copy' : 'live' };
+  return { articles, via: url === copy ? 'copy' : 'live' };
 }
 
 export interface FeedState {
@@ -102,7 +102,7 @@ export interface FeedState {
   errors: Record<string, string>;
   updatedAt: number | null;
   online: boolean;
-  /** True when some feeds come from the copy on GitHub Pages (up to about 20 minutes old). */
+  /** True when some feeds come from the copy on GitHub Pages (usually refreshed every hour). */
   fromCopy: boolean;
   refresh: (force?: boolean) => void;
 }
