@@ -91,6 +91,7 @@ export function Reader({ article, others = [], onClose, onOpen }: { article: Art
               <figcaption class="muted small">
                 {pic.symbol && <span class="symbol-tag">Symbolbild</span>}{' '}
                 {pic.link ? <a href={pic.link} target="_blank" rel="noopener">{pic.credit.replace(/^Symbolbild: /, '')}</a> : pic.credit}
+                {pic.licenceUrl && <> · <a href={pic.licenceUrl} target="_blank" rel="license noopener">Lizenz {pic.licence}</a></>}
               </figcaption>
             </figure>
           )}

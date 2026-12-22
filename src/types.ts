@@ -22,7 +22,7 @@ export interface Article {
 }
 
 /** A picture with its credit: the outlet's own, or a symbol picture from Wikimedia Commons. */
-export interface Picture { src: string; alt: string; credit: string; link?: string; symbol?: boolean }
+export interface Picture { src: string; alt: string; credit: string; link?: string; licence?: string; licenceUrl?: string; symbol?: boolean }
 
 /** One part of a Tagesschau article. Text `html` is sanitised before it is shown. */
 export type Block =

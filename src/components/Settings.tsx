@@ -172,12 +172,12 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
         <h2 class="group-title">Erweitert</h2>
         <p class="muted small">
           Du musst hier nichts einstellen. Die App holt alle Feeds automatisch: die Tagesschau direkt, alle anderen
-          Quellen als Kopie, die GitHub alle 15 Minuten neu abruft.{fromCopy ? ' Das läuft gerade.' : ''}
+          Quellen als Kopie, die GitHub etwa stündlich neu abruft.{fromCopy ? ' Das läuft gerade.' : ''}
         </p>
         <details>
           <summary class="small">Eigener Feed-Proxy für Meldungen ohne Verzögerung</summary>
           <p class="muted small">
-            Nur für Bastler: Wer die Meldungen ohne die bis zu 20 Minuten Verzögerung will, richtet einmalig einen kleinen
+            Nur für Bastler: Wer die Meldungen ohne die Verzögerung will, richtet einmalig einen kleinen
             Cloudflare-Dienst ein (Anleitung im README, Abschnitt „How the feeds are loaded“). Hier kommt dann genau die eine
             Adresse hin, die Cloudflare dabei anzeigt, zum Beispiel https://newsroom-proxy.name.workers.dev. Keine Adressen
             von Nachrichtenseiten oder RSS-Feeds eintragen.

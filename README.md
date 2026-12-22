@@ -27,13 +27,15 @@ A calm, ad-free news reader for iPhone, built as a Progressive Web App and hoste
 
 ## Access code
 
-The app can ask for a code once per device, so that not everyone who finds the address can use it.
+The news copies are encrypted with an access code, and the app asks for it once per device.
 
-1. On GitHub, open the repository's **Settings › Secrets and variables › Actions › New repository secret**.
-2. Name: `ACCESS_CODE`, value: your code. Upper and lower case do not matter.
-3. The next deploy (at the latest within 15 minutes) switches the code on. To change it, edit the secret; every device then asks again. Delete the secret to switch it off.
+1. On GitHub, open the repository's **Settings › Secrets and variables › Actions**.
+2. Create or edit the secret `ACCESS_CODE`. Use four or five random words: anyone can download the encrypted files and try codes, and only a long code makes that hopeless. Upper and lower case do not matter.
+3. Start **Actions › Deploy to GitHub Pages › Run workflow**, or wait for the next hourly run. After a change every device asks for the new code, and the search archive starts again from empty.
 
-Only a salted, slow hash of the code is in the app. This is a soft gate: it keeps casual visitors out, but GitHub Pages is public, so the app files and the headline copies under `feeds/` can still be downloaded by someone who looks for them. Search engines are asked not to index the app.
+Without the secret the deploy stops, so readable copies are never published by accident.
+
+What the code protects: the feed copies and the search archive (`feeds/*.enc`, AES-256-GCM, key made from the code with PBKDF2). The app holds only a check value that opens nothing. What stays public: this repository, the app's own code, and the open data (polls, front line, energy, rail, symbol pictures). Keep the code to yourself: the Tagesschau and other terms allow private use, not publication.
 
 ## Install on the iPhone
 
@@ -47,7 +49,7 @@ Use **Einstellungen › Daten › Exportieren** now and then as a backup. iOS ca
 
 Most news sites do not let a web page read their feeds directly (CORS). The app gets around that in two ways:
 
-1. **Feed copies on GitHub Pages (default, no setup).** Every deploy, and a scheduled run every 15 minutes, fetches all RSS feeds and publishes them next to the app under `feeds/`. GitHub sometimes runs scheduled jobs a few minutes late, so news can be up to about 20 minutes old. The Tagesschau is always read live from its API. The same step lists any feed that cannot be reached as a warning on the run, and the CI on pull requests does the same.
+1. **Feed copies on GitHub Pages (default, no setup).** Every deploy, and a scheduled run every hour, fetches all RSS feeds and publishes them, encrypted with the access code, next to the app under `feeds/`. GitHub often starts scheduled runs late or skips some, so these copies can be a few hours old. The Tagesschau is always read live from its API. The same step lists any feed that cannot be reached as a warning on the run, and the CI on pull requests does the same.
 2. **Your own feed proxy (optional, live).** A tiny Cloudflare Worker in `worker/` fetches feeds on demand. It only fetches the outlets on its allowlist, caches each feed for two minutes and stores nothing about you. The free plan is far more than one person needs.
 
 ```bash
@@ -58,7 +60,7 @@ npx wrangler deploy     # prints the address, e.g. https://newsroom-proxy.<name>
 
 You do not need this. If you set one up anyway, paste that address (only the `https://…workers.dev` address, nothing else) into **Einstellungen › Erweitert › Eigener Feed-Proxy**, or save it as the repository variable `PROXY_URL` so every build has it. Anything that is not such an address is ignored, and if the proxy fails the app falls back to the copies.
 
-The same run keeps `feeds/archive.json`, the headlines (no teasers) of the last seven days, which the search uses. Each run starts from the archive that is online and adds the new headlines.
+The same run keeps `feeds/archive.json.enc`, the headlines (no teasers) of the last seven days, which the search uses. Each run starts from the archive that is online and adds the new headlines.
 
 GitHub pauses scheduled runs in repositories with no activity for 60 days. If the feeds stop updating, open the Actions tab and re-enable the workflow.
 
@@ -83,9 +85,10 @@ Every push to `main` builds and deploys to GitHub Pages (`.github/workflows/depl
 
 ## Content, copyright and terms
 
-The app is public, so it only shows what a link list needs and leaves the journalism with the outlets:
+The app is for private, non-commercial use. It shows what a link list needs and leaves the journalism with the outlets:
 
-- Headlines, the outlet's own short teaser (cut to 240 characters), time and a link to the original article. No full article text, no photos, no videos, for every outlet including the Tagesschau.
+- Headlines, the outlet's own short teaser (cut to 240 characters), time and a link to the original article. No full article text, photos or videos, with one exception: Tagesschau articles show their text, pictures and videos, loaded from the Tagesschau API on the device when opened and never copied.
+- Stories without a picture can show a symbol picture from Wikimedia Commons (public domain, CC0, CC BY or CC BY-SA), copied at build time and labelled with author, licence and links.
 - Outlet names appear as plain text. The app uses no outlet logos, brand colours or other branding, and its icon is its own.
 - The feed copies under `feeds/` hold only those fields for each item, with the outlet named as the source and a note that all rights stay with it.
 - The Tagesschau API is for private, non-commercial use and asks for at most 60 calls an hour; the app refreshes it at most every four minutes.

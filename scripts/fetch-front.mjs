@@ -107,6 +107,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
   }
   if (result) {
+    // The grid is a derived database, so it carries VIINA's licence itself.
+    result = { ...result, license: 'ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/', source: 'VIINA (Zhukov, University of Michigan), https://github.com/zhukovyuri/VIINA; places: GeoNames (CC BY 4.0)' };
     writeFileSync(`${out}/front.json`, JSON.stringify(result));
     console.log(`front: ${result.date}, ${result.ru.length} Russian and ${result.contested.length} contested cells`);
     if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Front line data::${result.date}: ${result.ru.length} RU cells, ${result.contested.length} contested`);

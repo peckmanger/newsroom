@@ -1,19 +1,18 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { pbkdf2Sync } from 'node:crypto';
+import { checkValue, masterKey } from './src/crypto.ts';
 
 // GitHub Pages serves the app from /newsroom/.
 const base = process.env.BASE_PATH ?? '/newsroom/';
 
-// Optional access code (repository secret ACCESS_CODE). Only a salted, slow hash ends up in the app;
-// src/gate.ts must use the same salt and iterations.
-const code = (process.env.ACCESS_CODE ?? '').trim().toLowerCase();
-const accessHash = code ? pbkdf2Sync(code, 'newsroom-access-v1', 210000, 32, 'sha256').toString('hex') : '';
+// Access code (repository secret ACCESS_CODE). Only a check value ends up in the app (see src/crypto.ts).
+const code = (process.env.ACCESS_CODE ?? '').trim();
+const accessCheck = code ? await checkValue(await masterKey(code)) : '';
 
 export default defineConfig({
   base,
-  define: { 'import.meta.env.VITE_ACCESS_HASH': JSON.stringify(accessHash) },
+  define: { 'import.meta.env.VITE_ACCESS_CHECK': JSON.stringify(accessCheck) },
   plugins: [
     preact(),
     VitePWA({

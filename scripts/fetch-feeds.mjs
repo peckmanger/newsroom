@@ -4,9 +4,12 @@
 //
 // To respect the outlets' rights, a copy keeps only what a headline list needs: headline, link to
 // the original article, date, a short plain-text teaser and categories, with the outlet named as
-// the source. No article text and no images. Tagesschau is left out: the app reads its API directly.
+// the source. With ACCESS_CODE set, every copy is encrypted with it (<name>.enc), so only people with
+// the code can read them; REQUIRE_CODE stops the run instead of publishing readable copies.
+// No article text and no images. Tagesschau is left out: the app reads its API directly.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { XMLParser } from 'fast-xml-parser';
+import { masterKey, open, seal } from '../src/crypto.ts';
 import { SOURCES } from '../src/sources.ts';
 
 const out = process.argv[2] ?? 'dist/feeds';
@@ -72,6 +75,14 @@ export function mergeArchive(previous, fresh, now = Date.now()) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const code = (process.env.ACCESS_CODE ?? '').trim();
+  if (!code && process.env.REQUIRE_CODE) {
+    console.log('::error title=Access code missing::Set the repository secret ACCESS_CODE. Without it the news copies would be readable by everyone, so nothing was published.');
+    process.exit(1);
+  }
+  if (code && code.length < 20) console.log('::warning title=Short access code::Anyone can download the encrypted copies and try codes. Use four or five random words.');
+  const master = code ? await masterKey(code) : '';
+  const save = async (name, text) => (master ? writeFileSync(`${out}/${name}.enc`, await seal(master, name, text)) : writeFileSync(`${out}/${name}`, text));
   const fresh = {};
   const results = await Promise.all(
     SOURCES.filter((s) => s.kind === 'rss').map(async (s) => {
@@ -82,7 +93,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const items = slimItems(await res.text());
-        writeFileSync(`${out}/${s.id}.xml`, slimFeed(s, items));
+        await save(`${s.id}.xml`, slimFeed(s, items));
         fresh[s.id] = items;
         return `ok    ${s.id} (${items.length} headlines)`;
       } catch (e) {
@@ -95,14 +106,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let previous = [];
   if (process.env.ARCHIVE_FROM) {
     try {
-      const res = await fetch(process.env.ARCHIVE_FROM, { signal: AbortSignal.timeout(20_000) });
-      if (res.ok) previous = await res.json();
+      const get = (url) => fetch(url, { signal: AbortSignal.timeout(20_000) });
+      const res = master ? await get(`${process.env.ARCHIVE_FROM}.enc`) : null;
+      if (res?.ok) previous = JSON.parse(await open(master, 'archive.json', await res.arrayBuffer()));
+      else {
+        // No code, or the first run after the copies became encrypted.
+        const plainRes = await get(process.env.ARCHIVE_FROM);
+        if (plainRes.ok) previous = await plainRes.json();
+      }
     } catch {
-      console.log('No previous archive, starting a new one.');
+      // Also after a change of the code: the old archive can no longer be read.
+      console.log('No readable previous archive, starting a new one.');
     }
   }
   const archive = mergeArchive(previous, fresh);
-  writeFileSync(`${out}/archive.json`, JSON.stringify(archive));
+  await save('archive.json', JSON.stringify(archive));
   console.log(`archive: ${archive.length} headlines`);
   console.log(results.join('\n'));
   // In GitHub Actions, list each feed that failed as a warning on the run.
