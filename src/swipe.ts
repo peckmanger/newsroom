@@ -1,10 +1,13 @@
-import { useRef, useState } from 'preact/hooks';
+import { useContext, useRef, useState } from 'preact/hooks';
+import { InPane } from './wide';
 
 /**
  * Swipe from the left edge to go back, like a native iOS screen. Spread the result on the page's
  * root element. Vertical moves keep scrolling; a far or fast swipe closes the page.
+ * In the desktop columns the page is a plain region: no swipe, and not a modal dialog.
  */
 export function useSwipeBack(onClose: () => void) {
+  const inPane = useContext(InPane);
   const [dx, setDx] = useState(0);
   const [closing, setClosing] = useState(false);
   const drag = useRef<{ x: number; y: number; t: number; active: boolean } | null>(null);
@@ -42,6 +45,8 @@ export function useSwipeBack(onClose: () => void) {
       setTimeout(onClose, 200);
     } else move(0);
   };
+
+  if (inPane) return { role: 'region' as const, 'aria-modal': undefined };
 
   return {
     style: dx ? { transform: `translateX(${dx}px)` } : undefined,

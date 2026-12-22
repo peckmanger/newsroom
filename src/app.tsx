@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
@@ -7,12 +7,13 @@ import { EnergyLine, EnergySheet } from './components/Energy';
 import { SectionTile } from './components/Hero';
 import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
-import { UkraineSheet } from './components/Ukraine';
+import { ukraineEntries, UkraineMapCard, UkraineSheet } from './components/Ukraine';
 import { TsTopButton, TsTopSheet } from './components/TsTop';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
 import { Settings } from './components/Settings';
+import { Sidebar } from './components/Sidebar';
 import { UpdateBanner } from './components/UpdateBanner';
 import { placeFor, WeatherCard, WeatherSheet } from './components/Weather';
 import { useFeeds } from './feeds';
@@ -26,6 +27,7 @@ import { TOPICS, topicsOf } from './topics';
 import type { Article } from './types';
 import { timeAgo, todayLabel } from './util';
 import { isWeatherReport } from './weather';
+import { InPane, useWide } from './wide';
 
 type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
@@ -41,7 +43,7 @@ const sectionOf = (t: number, now: number) => {
 };
 
 /** Feed: one card per story, under time headings, so each item stands apart. */
-function EntryList({ entries, readIds, onOpen, sections = true, ranks }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; sections?: boolean; ranks?: Map<string, number> }) {
+function EntryList({ entries, readIds, onOpen, sections = true, ranks, selectedId }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; sections?: boolean; ranks?: Map<string, number>; selectedId?: string }) {
   const now = Date.now();
   let last = '';
   return (
@@ -50,7 +52,7 @@ function EntryList({ entries, readIds, onOpen, sections = true, ranks }: { entri
         const label = sections ? sectionOf(e.lead.date, now) : '';
         const head = label !== last ? <h2 key={`h-${label}`} class="stack-head">{label}</h2> : null;
         last = label;
-        return [head, <FeedCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} num={ranks?.get(e.lead.id)} />];
+        return [head, <FeedCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} num={ranks?.get(e.lead.id)} selected={!!selectedId && [e.lead, ...e.related].some((a) => a.id === selectedId)} />];
       })}
     </div>
   );
@@ -96,6 +98,8 @@ export function App() {
   const [open, setOpen] = useState<Article | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const election = useMemo(() => pickElection(), []);
+  const wide = useWide();
+  const main = useRef<HTMLElement>(null);
 
   const langOk = (id: string) => settings.languages.includes(sourceById(id)?.lang ?? '');
   const homeIds = settings.homeSources.filter(langOk);
@@ -185,7 +189,50 @@ export function App() {
     setSheet(null);
     history_replace(t);
     window.scrollTo({ top: 0 });
+    main.current?.scrollTo({ top: 0 });
   };
+
+  // Desktop: list and article sit side by side. Section pages use the article column, the search uses the list column.
+  const paneSheet = sheet === 'search' ? null : sheet;
+  // Ukraine also fills the list column: its stories there, the map or the chosen story in the article column.
+  const ukraineList = wide && sheet === 'ukraine';
+  const view = ukraineList ? 'ukraine' : tab;
+  const ukraine = useMemo(() => (ukraineList ? ukraineEntries(visible) : []), [ukraineList, visible]);
+  useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view]);
+  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], settings: undefined }[tab];
+  // Until a story is chosen, the first one of the list is shown.
+  const shown = open ?? (paneSheet ? null : first ?? null);
+  const selectedId = wide && !paneSheet ? shown?.id : undefined;
+  const openFromList = (a: Article) => {
+    if (wide) setSheet(null);
+    setOpen(a);
+  };
+  const pin = () => { if (!open && shown) setOpen(shown); };
+  const openSection = (s: Sheet) => {
+    if (tab === 'settings') go('top');
+    if (s !== 'search') setOpen(null);
+    setSheet(s);
+  };
+  const openSource = (id: string) => {
+    go('feed');
+    setChip(id);
+    setTopic('all');
+  };
+  useLayoutEffect(() => {
+    if (!wide) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSection('search');
+        document.querySelector<HTMLInputElement>('.search-input')?.focus();
+      } else if (e.key === 'Escape') {
+        if (open && paneSheet) setOpen(null);
+        else if (sheet) setSheet(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const status = !feed.online ? (
     <div class="status offline">Offline · {feed.updatedAt ? `zuletzt geladen ${timeAgo(feed.updatedAt)}` : 'noch nichts geladen'}</div>
@@ -196,45 +243,92 @@ export function App() {
     </div>
   ) : null;
 
-  const header = (title: string, buttons: ('globe' | 'search' | 'refresh')[] = ['search', 'refresh']) => (
-    <header class="top">
-      <div>
-        <div class="date">{todayLabel()}</div>
-        <h1 class="big-title">{title}</h1>
-      </div>
-      <div class="top-actions">
-        {buttons.includes('globe') && <button class="round-btn glass-btn" onClick={() => setSheet('globe')} aria-label="Globus"><IconGlobe /></button>}
-        {buttons.includes('search') && <button class="round-btn glass-btn" onClick={() => setSheet('search')} aria-label="Suchen"><IconSearch /></button>}
-        {buttons.includes('refresh') && (
-          <button class={`round-btn glass-btn ${feed.loading ? 'spin' : ''}`} onClick={() => feed.refresh(true)} aria-label="Aktualisieren"><IconRefresh /></button>
-        )}
-      </div>
-    </header>
-  );
+  const header = (title: string, wanted: ('globe' | 'search' | 'refresh')[] = ['search', 'refresh']) => {
+    // On the desktop, globe and search are in the sidebar.
+    const buttons = wide ? wanted.filter((b) => b === 'refresh') : wanted;
+    return (
+      <header class="top">
+        <div>
+          <div class="date">{todayLabel()}</div>
+          <h1 class="big-title">{title}</h1>
+        </div>
+        <div class="top-actions">
+          {buttons.includes('globe') && <button class="round-btn glass-btn" onClick={() => setSheet('globe')} aria-label="Globus"><IconGlobe /></button>}
+          {buttons.includes('search') && <button class="round-btn glass-btn" onClick={() => setSheet('search')} aria-label="Suchen"><IconSearch /></button>}
+          {buttons.includes('refresh') && (
+            <button class={`round-btn glass-btn ${feed.loading ? 'spin' : ''}`} onClick={() => feed.refresh(true)} aria-label="Aktualisieren"><IconRefresh /></button>
+          )}
+        </div>
+      </header>
+    );
+  };
 
   const loadingOrEmpty = (text: string) => <Empty title={feed.loading ? 'Lädt …' : 'Noch keine Nachrichten'} text={feed.loading ? '' : text} />;
   const searchIds = useMemo(() => new Set(SOURCES.filter((s) => settings.languages.includes(s.lang)).map((s) => s.id)), [settings.languages.join()]);
 
+  /** Stories of the Top and breaking lists: full cards on the phone, compact ones beside the article. */
+  const stories = (entries: Entry[]) =>
+    wide ? (
+      <EntryList entries={entries} readIds={readIds} onOpen={openFromList} sections={false} selectedId={selectedId} />
+    ) : (
+      <StoryStack entries={entries} readIds={readIds} onOpen={setOpen} />
+    );
+
+  const searchSheet = sheet === 'search' && <SearchSheet history={history} sourceIds={searchIds} onClose={() => setSheet(null)} onOpen={setOpen} />;
+  const article = wide ? shown : open;
+  const pages = (
+    <>
+      {sheet === 'weather' && <WeatherSheet place={place} reports={reports} onClose={() => setSheet(null)} onOpenReport={setOpen} />}
+      {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
+      {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'tstop' && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
+      {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
+      {sheet === 'rail' && <RailSheet onClose={() => setSheet(null)} />}
+      {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
+      {article && <Reader key={article.id} article={article} others={othersFor(article)} preview={!open} onClose={() => setOpen(null)} onOpen={setOpen} />}
+    </>
+  );
+
   return (
-    <div class={`app tab-${tab}`}>
+    <div class={`app tab-${tab} ${wide ? 'wide' : ''}`}>
       <UpdateBanner />
-      <main class="main">
-        {tab === 'top' && (
+      {wide && (
+        <Sidebar
+          tab={tab} section={sheet} chip={chip} sourceIds={tabIds} region={settings.region} place={place} breakingNow={breakingNow} hasTsTop={tsTop.length > 0}
+          onTab={go} onSection={openSection} onSource={openSource}
+        />
+      )}
+      <main class="main" ref={main}>
+        {view === 'ukraine' && (
+          <>
+            {header('Ukraine')}
+            {status}
+            <UkraineMapCard selected={!open} onOpen={() => setOpen(null)} />
+            {ukraine.length ? (
+              <EntryList entries={ukraine} readIds={readIds} onOpen={setOpen} sections={false} selectedId={open?.id} />
+            ) : (
+              <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldungen'} text={feed.loading ? '' : 'Gerade keine Meldungen zur Ukraine in deinen Quellen.'} />
+            )}
+          </>
+        )}
+
+        {view === 'top' && (
           <>
             {header('Top-News', ['globe', 'search', 'refresh'])}
             {status}
-            {election && <ElectionBanner e={election} onOpen={() => setSheet('election')} />}
-            {tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
-            <WeatherCard place={place} onOpen={() => setSheet('weather')} />
-            <div class="tiles tiles-4">
+            {election && <ElectionBanner e={election} onOpen={() => openSection('election')} />}
+            {!wide && tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
+            {!wide && <WeatherCard place={place} onOpen={() => setSheet('weather')} />}
+            {!wide && <div class="tiles tiles-4">
               <SectionTile art="ukraine" accent="#2563eb" title="Ukraine" sub="Karte und Lage" onOpen={() => setSheet('ukraine')} />
               <SectionTile art="polls" accent="#7c3aed" title="Umfragen" sub="Bund und Länder" onOpen={() => setSheet('polls')} />
               <SectionTile art="energy" accent="#0d9488" title="Energie" sub={<EnergyLine />} onOpen={() => setSheet('energy')} />
               <SectionTile art="rail" accent="#d97706" title="Bahn" sub={<RailLine />} onOpen={() => setSheet('rail')} />
-            </div>
+            </div>}
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
             {topShown.length ? (
-              <StoryStack entries={topShown} readIds={readIds} onOpen={setOpen} />
+              stories(topShown)
             ) : top.length ? (
               <Empty title="Gerade nichts Wichtiges" text={`Für ${REGION_LABEL[area as Region]} gibt es gerade keine Top-Meldung.`} />
             ) : (
@@ -243,11 +337,11 @@ export function App() {
           </>
         )}
 
-        {tab === 'feed' && (
+        {view === 'feed' && (
           <>
-            {header('Newsroom')}
+            {header(!wide ? 'Newsroom' : chip === 'all' ? 'Feed' : chip === 'region' ? BUNDESLAENDER[settings.region - 1] ?? 'Feed' : sourceById(chip)?.name ?? 'Feed')}
             <div class="sticky-head glass-bar">
-              <nav class="chips" aria-label="Quellen">
+              {!wide && <nav class="chips" aria-label="Quellen">
                 <button class={`chip ${chip === 'all' ? 'on' : ''}`} onClick={() => setChip('all')} aria-pressed={chip === 'all'}>Alle</button>
                 {settings.region > 0 && (
                   <button class={`chip ${chip === 'region' ? 'on' : ''}`} onClick={() => setChip('region')} aria-pressed={chip === 'region'}>{BUNDESLAENDER[settings.region - 1]}</button>
@@ -257,7 +351,7 @@ export function App() {
                     {sourceById(id)?.name}
                   </button>
                 ))}
-              </nav>
+              </nav>}
               {offeredTopics.length > 0 && (
                 <nav class="topics" aria-label="Themen">
                   <button class={`topic ${topic === 'all' ? 'on' : ''}`} onClick={() => setTopic('all')} aria-pressed={topic === 'all'}>Alle Themen</button>
@@ -269,52 +363,56 @@ export function App() {
             </div>
             {status}
             {chip === 'tagesschau' && tsTop.length > 0 && (
-              <button class="ts-link glass" onClick={() => setSheet('tstop')}>
+              <button class="ts-link glass" onClick={() => openSection('tstop')}>
                 <span><strong>Top-Meldungen</strong> <span class="muted">der Tagesschau-Startseite</span></span><span class="chev" aria-hidden="true">›</span>
               </button>
             )}
-            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={setOpen} ranks={tsRanks} /> : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
+            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={openFromList} ranks={tsRanks} selectedId={selectedId} /> : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
           </>
         )}
 
-        {tab === 'breaking' && (
+        {view === 'breaking' && (
           <>
             {header('Eilmeldungen')}
             <p class="muted small pad intro">Eilmeldungen der letzten 24 Stunden, auch wenn die Redaktionen sie schon nicht mehr als solche markieren.</p>
-            {breaking.length ? <StoryStack entries={breaking} readIds={readIds} onOpen={setOpen} /> : <Empty title="Ruhige Lage" text="In den letzten 24 Stunden gab es keine Eilmeldung." />}
+            {breaking.length ? stories(breaking) : <Empty title="Ruhige Lage" text="In den letzten 24 Stunden gab es keine Eilmeldung." />}
             {bigStories.length > 0 && (
               <>
                 <h2 class="section-title">Große Themen des Tages</h2>
                 <p class="muted small pad">Geschichten, über die mindestens drei Quellen berichten.</p>
-                <StoryStack entries={bigStories} readIds={readIds} onOpen={setOpen} />
+                {stories(bigStories)}
               </>
             )}
           </>
         )}
 
-        {tab === 'saved' && (
+        {view === 'saved' && (
           <>
             {header('Gespeichert', ['search'])}
             <p class="muted small pad intro">Zum späteren Lesen gemerkt. Die Liste bleibt auf diesem Gerät, auch offline.</p>
-            {saved.length ? <EntryList entries={saved.map((lead) => ({ lead, related: [] }))} readIds={[]} onOpen={setOpen} sections={false} /> : <Empty title="Noch nichts gemerkt" text="Tippe in der Vorschau eines Artikels auf das Lesezeichen." />}
+            {saved.length ? <EntryList entries={saved.map((lead) => ({ lead, related: [] }))} readIds={[]} onOpen={openFromList} sections={false} selectedId={selectedId} /> : <Empty title="Noch nichts gemerkt" text="Tippe in der Vorschau eines Artikels auf das Lesezeichen." />}
           </>
         )}
 
-        {tab === 'settings' && <Settings errors={feed.errors} fromCopy={feed.fromCopy} />}
+        {view === 'settings' && <Settings errors={feed.errors} fromCopy={feed.fromCopy} />}
       </main>
 
-      {sheet === 'weather' && <WeatherSheet place={place} reports={reports} onClose={() => setSheet(null)} onOpenReport={setOpen} />}
-      {sheet === 'search' && <SearchSheet history={history} sourceIds={searchIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
-      {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
-      {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
-      {sheet === 'tstop' && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
-      {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
-      {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
-      {sheet === 'rail' && <RailSheet onClose={() => setSheet(null)} />}
-      {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
-      {open && <Reader key={open.id} article={open} others={othersFor(open)} onClose={() => setOpen(null)} onOpen={setOpen} />}
+      {wide ? (
+        <InPane.Provider value={true}>
+          {searchSheet && <div class="search-col">{searchSheet}</div>}
+          {tab !== 'settings' && (
+            // Scrolling or clicking in the first story counts as choosing it, so a refresh does not replace it.
+            <section class={`pane ${paneSheet && !ukraineList && article ? 'stacked' : ''}`} aria-label="Artikel" onWheel={() => pin()} onPointerDown={() => pin()}>
+              {pages}
+              {!paneSheet && !article && <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldung ausgewählt'} text="" />}
+            </section>
+          )}
+        </InPane.Provider>
+      ) : (
+        <>{searchSheet}{pages}</>
+      )}
 
-      <nav class="tabbar glass" aria-label="Hauptnavigation">
+      {!wide && <nav class="tabbar glass" aria-label="Hauptnavigation">
         <button class={tab === 'top' ? 'on' : ''} onClick={() => go('top')} aria-current={tab === 'top' ? 'page' : undefined}><IconStar />Top</button>
         <button class={tab === 'feed' ? 'on' : ''} onClick={() => go('feed')} aria-current={tab === 'feed' ? 'page' : undefined}><IconFeed />Feed</button>
         <button class={tab === 'breaking' ? 'on' : ''} onClick={() => go('breaking')} aria-current={tab === 'breaking' ? 'page' : undefined}>
@@ -322,7 +420,7 @@ export function App() {
         </button>
         <button class={tab === 'saved' ? 'on' : ''} onClick={() => go('saved')} aria-current={tab === 'saved' ? 'page' : undefined}><IconBookmark />Gespeichert</button>
         <button class={tab === 'settings' ? 'on' : ''} onClick={() => go('settings')} aria-current={tab === 'settings' ? 'page' : undefined}><IconSettings />Einstellungen</button>
-      </nav>
+      </nav>}
     </div>
   );
 }

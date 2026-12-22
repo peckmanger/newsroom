@@ -36,11 +36,11 @@ function BlockView({ b }: { b: Block }) {
  * images and videos, loaded on the device from the Tagesschau API when opened. Other outlets
  * stay at headline, teaser and link.
  */
-export function Reader({ article, others = [], onClose, onOpen }: { article: Article; others?: Article[]; onClose: () => void; onOpen?: (a: Article) => void }) {
+export function Reader({ article, others = [], preview = false, onClose, onOpen }: { article: Article; others?: Article[]; /** Shown without being chosen (desktop): do not mark as read. */ preview?: boolean; onClose: () => void; onOpen?: (a: Article) => void }) {
   const source = sourceById(article.sourceId);
   const saved = useStore(() => store.saved().some((s) => s.id === article.id));
 
-  useEffect(() => store.markRead(article.id), [article.id]);
+  useEffect(() => { if (!preview) store.markRead(article.id); }, [article.id, preview]);
 
   const proxyUrl = useStore(() => store.settings().proxyUrl);
   const [body, setBody] = useState<Block[] | null | undefined>(article.detailsUrl ? undefined : null);
