@@ -692,7 +692,7 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
   .wide .fcard:not(.is-selected):hover { outline: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 }
 
-.sidebar { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; margin: 12px 0 12px 12px; padding: 16px 10px 10px; border-radius: 22px; }
+.sidebar { position: relative; z-index: 8; grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; margin: 12px 0 12px 12px; padding: 16px 10px 10px; border-radius: 22px; }
 .side-top { padding: 0 10px 12px; }
 .side-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .side-search { display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 34px; margin-bottom: 10px; padding: 0 10px; border-radius: 10px; background: var(--glass-on); color: var(--muted); font-size: 14px; font-weight: 500; }
@@ -731,6 +731,15 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .pane .perspectives { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .pane .perspectives > h2, .pane .perspectives > p { grid-column: 1 / -1; margin-bottom: 0; }
 .pane .perspective { padding: 12px 14px; border: 0; border-radius: 14px; background: var(--soft); }
+
+/* Ukraine list: the map card stays on top while the stories scroll */
+.ua-pin { position: sticky; top: -14px; z-index: 5; padding: 14px 16px 8px; background: color-mix(in srgb, var(--group) 88%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.ua-pin + .stack { padding-top: 4px; }
+.ua-map-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.05); }
+.ua-map-card-text { display: flex; flex-direction: column; gap: 2px; }
+.ua-map-card .tile-title { font-size: 16px; }
+.ua-map-card .tile-illu { flex-shrink: 0; margin: 0; }
+.ua-map-card.is-selected { outline: 2px solid var(--ink); }
 
 /* Settings use both columns */
 .wide.tab-settings .main { grid-column: 2 / -1; margin: 12px 12px 12px 16px; border-radius: 22px; background: var(--bg); }

@@ -28,7 +28,8 @@ A calm, ad-free news reader for iPhone, Android and desktop, built as a Progress
 ## Desktop
 
 From 1024px width the app shows a sidebar (tabs, sections, sources), the list and the article side by side.
-Section pages open in the article column, the search (⌘K / Ctrl K) in the list column. Below that width the phone
+Section pages open in the article column; Ukraine also lists its stories in the list column, under a fixed card for
+the map. The search (⌘K / Ctrl K) opens in the list column. Below that width the phone
 layout is used. See `src/wide.ts`, `src/components/Sidebar.tsx` and the "Desktop" part of `src/styles.css`.
 
 ## Access code

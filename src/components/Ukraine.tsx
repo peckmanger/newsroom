@@ -1,12 +1,13 @@
 import { useSwipeBack } from '../swipe';
-import { SectionHero } from './Hero';
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { clusterArticles } from '../cluster';
+import { Illustration, SectionHero } from './Hero';
+import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
+import { clusterArticles, type Entry } from '../cluster';
 import { countriesOf } from '../geo';
 import { topScore } from '../top';
 import type { Article } from '../types';
 import { IconBack, IconExternal } from './Icons';
 import { StoryCard } from './Cards';
+import { InPane } from '../wide';
 
 /** Built by scripts/fetch-front.mjs from VIINA (ODbL). Grid cells of `cell` degrees, south-west corners. */
 interface Front { date: string; cell: number; ru: [number, number][]; contested: [number, number][] }
@@ -84,16 +85,37 @@ function FrontMap() {
   );
 }
 
-/** Section on the war in Ukraine: own map, the top stories on it, links to detailed maps. */
+/** The top stories on the war of the last three days. */
+export function ukraineEntries(articles: Article[], now = Date.now()): Entry[] {
+  return clusterArticles(articles.filter(isUkraineStory))
+    .filter((e) => now - e.lead.date < 3 * 24 * 60 * 60 * 1000)
+    .sort((a, b) => topScore(b, now) - topScore(a, now))
+    .slice(0, 15);
+}
+
+/** Desktop: stays on top of the Ukraine list and shows the map in the article column. */
+export function UkraineMapCard({ selected, onOpen }: { selected: boolean; onOpen: () => void }) {
+  return (
+    <div class="ua-pin">
+      <button class={`section-tile ua-map-card ${selected ? 'is-selected' : ''}`} style={{ '--accent-c': '#2563eb' } as any} aria-current={selected ? 'true' : undefined} onClick={onOpen}>
+        <span class="ua-map-card-text">
+          <span class="tile-title">Karte und Überblick</span>
+          <span class="tile-sub">Frontverlauf und detaillierte Karten</span>
+        </span>
+        <Illustration art="ukraine" class="tile-illu" />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Section on the war in Ukraine: own map, the top stories on it, links to detailed maps.
+ * On the desktop the stories are in the list column, so this page leaves them out.
+ */
 export function UkraineSheet({ articles, readIds, onClose, onOpen }: { articles: Article[]; readIds: string[]; onClose: () => void; onOpen: (a: Article) => void }) {
   const swipe = useSwipeBack(onClose);
-  const stories = useMemo(() => {
-    const now = Date.now();
-    return clusterArticles(articles.filter(isUkraineStory))
-      .filter((e) => now - e.lead.date < 3 * 24 * 60 * 60 * 1000)
-      .sort((a, b) => topScore(b, now) - topScore(a, now))
-      .slice(0, 15);
-  }, [articles]);
+  const inPane = useContext(InPane);
+  const stories = useMemo(() => (inPane ? [] : ukraineEntries(articles)), [articles, inPane]);
 
   return (
     <div class="reader ua-sheet" role="dialog" aria-modal="true" aria-label="Krieg in der Ukraine" {...swipe}>
@@ -101,12 +123,12 @@ export function UkraineSheet({ articles, readIds, onClose, onOpen }: { articles:
         <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
       </div>
       <div class="reader-scroll">
-        <SectionHero kicker={`Lage am ${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`} title="Krieg in der Ukraine" sub="Frontverlauf aus offenen Daten und die wichtigsten Meldungen deiner Quellen." art="ukraine" accent="#2563eb" />
+        <SectionHero kicker={`Lage am ${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`} title="Krieg in der Ukraine" sub={inPane ? 'Frontverlauf aus offenen Daten.' : 'Frontverlauf aus offenen Daten und die wichtigsten Meldungen deiner Quellen.'} art="ukraine" accent="#2563eb" />
         <div class="reader-content">
           <FrontMap />
-          <h2 class="section-h2">Top-Meldungen</h2>
+          {!inPane && <h2 class="section-h2">Top-Meldungen</h2>}
         </div>
-        {stories.length ? (
+        {inPane ? null : stories.length ? (
           <div class="stack">{stories.map((e, i) => <StoryCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} big={i === 0} />)}</div>
         ) : (
           <p class="muted pad">Gerade keine Meldungen zur Ukraine in deinen Quellen.</p>
