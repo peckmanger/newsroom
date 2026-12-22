@@ -48,12 +48,19 @@ export function useSwipeBack(onClose: () => void) {
 
   if (inPane) return { role: 'region' as const, 'aria-modal': undefined };
 
+  // The system took the touch over, for example for Android's own back gesture. That one closes the
+  // page itself, so only slide back here; closing too would go back twice.
+  const onTouchCancel = () => {
+    drag.current = null;
+    move(0);
+  };
+
   return {
     style: dx ? { transform: `translateX(${dx}px)` } : undefined,
     'data-dragging': dx && !closing && drag.current ? '' : undefined,
     onTouchStart,
     onTouchMove,
     onTouchEnd,
-    onTouchCancel: onTouchEnd
+    onTouchCancel
   };
 }

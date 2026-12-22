@@ -643,6 +643,38 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .reader-pic figcaption a { color: inherit; }
 .symbol-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--ink); font-weight: 600; font-size: 0.85em; }
 
+/* Long words wrap instead of being cut off at the card's edge. */
+.story-title, .fcard-title, .row-title, .ts-title, .ts-top-t, .cluster-title, .perspective-title, .reader-content h1 { overflow-wrap: anywhere; }
+.cluster-title { min-width: 0; }
+/* Pulling down inside an open page must not trigger Android's pull-to-refresh behind it. */
+.reader-scroll { overscroll-behavior-y: contain; }
+
+/* Android only (src/main.tsx sets data-android): many phones are 360px wide, so labels and switches
+   get a little less space there. The iPhone layout stays as it is. */
+:root[data-android] {
+  @media (max-width: 439px) {
+    .poll-bars { gap: 4px; }
+    .poll-party { max-width: none; overflow: visible; font-size: 10px; letter-spacing: -0.03em; }
+  }
+  @media (max-width: 379px) {
+    .poll-party { font-size: 9px; }
+    .tabbar { left: 8px; right: 8px; padding: 4px; gap: 0; }
+    .tabbar button { font-size: 9.5px; letter-spacing: -0.02em; }
+    .segments:not(.polls-tabs):not(.fuel-tabs) { margin-left: 16px; margin-right: 16px; }
+    .segments button { padding: 0 6px; font-size: 13px; }
+    .field:has(> .segmented) { flex-direction: column; align-items: stretch; }
+    .field > .segmented { display: flex; }
+    .field > .segmented button { flex: 1; text-align: center; }
+  }
+  @media (max-width: 339px) {
+    .big-title { font-size: 26px; }
+    .date { white-space: nowrap; }
+    .top-actions { gap: 4px; }
+    .tabbar button { font-size: 8.5px; }
+    .segments button { padding: 0 3px; font-size: 12px; }
+  }
+}
+
 /* Desktop: sidebar, list and article side by side. The app adds .wide from 1024px on (src/wide.ts). */
 .app.wide { display: grid; grid-template-columns: 248px clamp(340px, 29vw, 430px) minmax(0, 1fr); max-width: none; height: 100vh; height: 100dvh; margin: 0; overflow: hidden; background: var(--group); }
 .wide .main { grid-column: 2; grid-row: 1; min-height: 0; padding: 14px 0 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }

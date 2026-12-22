@@ -124,7 +124,7 @@ export function useStore<T>(select: () => T): T {
   return value;
 }
 
-/** Asks Safari to keep our data instead of clearing it under storage pressure. */
+/** Asks the browser to keep our data instead of clearing it under storage pressure. */
 export function requestPersistence() {
   navigator.storage?.persist?.().catch(() => undefined);
 }

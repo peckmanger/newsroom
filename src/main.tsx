@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { App } from './app';
 import { Gate } from './components/Gate';
 import { isUnlocked } from './gate';
+import { isAndroid, watchInstall } from './platform';
 import { requestPersistence } from './storage';
 import './styles.css';
 
@@ -10,6 +11,8 @@ import './styles.css';
 Object.keys(localStorage).filter((k) => k.startsWith('nr.cache.')).forEach((k) => localStorage.removeItem(k));
 
 requestPersistence();
+watchInstall();
+if (isAndroid) document.documentElement.dataset.android = '';
 function Root() {
   // null while the stored key is checked, which takes a moment.
   const [open, setOpen] = useState<boolean | null>(null);

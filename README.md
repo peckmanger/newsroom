@@ -1,6 +1,6 @@
 # Newsroom
 
-A calm, ad-free news reader for iPhone, built as a Progressive Web App and hosted on GitHub Pages. It merges trusted newsrooms from Germany, Europe and the world into one feed. There is no account and no database: settings stay on your device.
+A calm, ad-free news reader for iPhone, Android and desktop, built as a Progressive Web App and hosted on GitHub Pages. It merges trusted newsrooms from Germany, Europe and the world into one feed. There is no account and no database: settings stay on your device.
 
 **App:** https://peckmanger.github.io/newsroom/
 
@@ -50,6 +50,13 @@ What the code protects: the feed copies and the search archive (`feeds/*.enc`, A
 3. Always open it from the Home Screen. Safari and the installed app keep separate settings.
 
 Use **Einstellungen › Daten › Exportieren** now and then as a backup. iOS can clear data of web apps that are not used for a while.
+
+## Install on Android
+
+1. Open the app's address in Chrome.
+2. Tap **Installieren** at the bottom of the app's settings, or Chrome's three-dot menu, then **Zum Startbildschirm hinzufügen** and **Installieren**.
+
+The back gesture closes the open article or section page first, and leaves the app only from a list. Tablets from 1024px width show the desktop layout.
 
 ## How the feeds are loaded
 
