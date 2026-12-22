@@ -58,6 +58,12 @@ export function WeatherCard({ place, onOpen }: { place: Place; onOpen: () => voi
   );
 }
 
+/** Current temperature for the desktop sidebar. */
+export function WeatherLine({ place }: { place: Place }) {
+  const { data } = useForecast(place);
+  return <>{data ? fmt(data.current.temp) : ''}</>;
+}
+
 function PlacePicker({ onPick }: { onPick: (p: Place | null) => void }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Place[]>([]);

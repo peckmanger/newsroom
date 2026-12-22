@@ -1,5 +1,5 @@
 import { useSwipeBack } from '../swipe';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadArchive, search } from '../history';
 import { sourceById } from '../sources';
 import type { Article } from '../types';
@@ -21,8 +21,9 @@ export function SearchSheet({ history, sourceIds, onClose, onOpen }: { history: 
   const [q, setQ] = useState('');
   const [archive, setArchive] = useState<Article[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // Before the first paint, so typing right after the shortcut loses no letters.
+  useLayoutEffect(() => input.current?.focus(), []);
   useEffect(() => {
-    input.current?.focus();
     loadArchive().then(setArchive);
   }, []);
   const results = useMemo(() => search(q, [history, archive ?? []], sourceIds), [q, history, archive, sourceIds]);

@@ -25,6 +25,12 @@ A calm, ad-free news reader for iPhone, built as a Progressive Web App and hoste
 - **Updates:** after each deploy the app shows "Neue Version verfügbar – Neu laden".
 - German and English sources only.
 
+## Desktop
+
+From 1024px width the app shows a sidebar (tabs, sections, sources), the list and the article side by side.
+Section pages open in the article column, the search (⌘K / Ctrl K) in the list column. Below that width the phone
+layout is used. See `src/wide.ts`, `src/components/Sidebar.tsx` and the "Desktop" part of `src/styles.css`.
+
 ## Access code
 
 The news copies are encrypted with an access code, and the app asks for it once per device.
