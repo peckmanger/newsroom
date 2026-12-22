@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
 import { GlobeSheet } from './components/Globe';
@@ -7,7 +7,7 @@ import { EnergyLine, EnergySheet } from './components/Energy';
 import { SectionTile } from './components/Hero';
 import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
-import { UkraineSheet } from './components/Ukraine';
+import { ukraineEntries, UkraineMapCard, UkraineSheet } from './components/Ukraine';
 import { TsTopButton, TsTopSheet } from './components/TsTop';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
@@ -194,6 +194,11 @@ export function App() {
 
   // Desktop: list and article sit side by side. Section pages use the article column, the search uses the list column.
   const paneSheet = sheet === 'search' ? null : sheet;
+  // Ukraine also fills the list column: its stories there, the map or the chosen story in the article column.
+  const ukraineList = wide && sheet === 'ukraine';
+  const view = ukraineList ? 'ukraine' : tab;
+  const ukraine = useMemo(() => (ukraineList ? ukraineEntries(visible) : []), [ukraineList, visible]);
+  useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view]);
   const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], settings: undefined }[tab];
   // Until a story is chosen, the first one of the list is shown.
   const shown = open ?? (paneSheet ? null : first ?? null);
@@ -213,7 +218,7 @@ export function App() {
     setChip(id);
     setTopic('all');
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -295,7 +300,20 @@ export function App() {
         />
       )}
       <main class="main" ref={main}>
-        {tab === 'top' && (
+        {view === 'ukraine' && (
+          <>
+            {header('Ukraine')}
+            {status}
+            <UkraineMapCard selected={!open} onOpen={() => setOpen(null)} />
+            {ukraine.length ? (
+              <EntryList entries={ukraine} readIds={readIds} onOpen={setOpen} sections={false} selectedId={open?.id} />
+            ) : (
+              <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldungen'} text={feed.loading ? '' : 'Gerade keine Meldungen zur Ukraine in deinen Quellen.'} />
+            )}
+          </>
+        )}
+
+        {view === 'top' && (
           <>
             {header('Top-News', ['globe', 'search', 'refresh'])}
             {status}
@@ -319,7 +337,7 @@ export function App() {
           </>
         )}
 
-        {tab === 'feed' && (
+        {view === 'feed' && (
           <>
             {header(!wide ? 'Newsroom' : chip === 'all' ? 'Feed' : chip === 'region' ? BUNDESLAENDER[settings.region - 1] ?? 'Feed' : sourceById(chip)?.name ?? 'Feed')}
             <div class="sticky-head glass-bar">
@@ -353,7 +371,7 @@ export function App() {
           </>
         )}
 
-        {tab === 'breaking' && (
+        {view === 'breaking' && (
           <>
             {header('Eilmeldungen')}
             <p class="muted small pad intro">Eilmeldungen der letzten 24 Stunden, auch wenn die Redaktionen sie schon nicht mehr als solche markieren.</p>
@@ -368,7 +386,7 @@ export function App() {
           </>
         )}
 
-        {tab === 'saved' && (
+        {view === 'saved' && (
           <>
             {header('Gespeichert', ['search'])}
             <p class="muted small pad intro">Zum späteren Lesen gemerkt. Die Liste bleibt auf diesem Gerät, auch offline.</p>
@@ -376,7 +394,7 @@ export function App() {
           </>
         )}
 
-        {tab === 'settings' && <Settings errors={feed.errors} fromCopy={feed.fromCopy} />}
+        {view === 'settings' && <Settings errors={feed.errors} fromCopy={feed.fromCopy} />}
       </main>
 
       {wide ? (
@@ -384,7 +402,7 @@ export function App() {
           {searchSheet && <div class="search-col">{searchSheet}</div>}
           {tab !== 'settings' && (
             // Scrolling or clicking in the first story counts as choosing it, so a refresh does not replace it.
-            <section class={`pane ${paneSheet && article ? 'stacked' : ''}`} aria-label="Artikel" onWheel={() => pin()} onPointerDown={() => pin()}>
+            <section class={`pane ${paneSheet && !ukraineList && article ? 'stacked' : ''}`} aria-label="Artikel" onWheel={() => pin()} onPointerDown={() => pin()}>
               {pages}
               {!paneSheet && !article && <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldung ausgewählt'} text="" />}
             </section>
