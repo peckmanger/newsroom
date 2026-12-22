@@ -10,15 +10,11 @@ export function Illustration({ art, class: cls = '' }: { art: Art; class?: strin
   const common = { class: `illu ${cls}`, viewBox: '0 0 120 90', fill: 'none', 'aria-hidden': true as const };
   switch (art) {
     case 'ukraine':
-      // A calm landscape: wheat field rows under a wide sky with a sun.
+      // An abstract flag: two soft, slightly waving bands in blue and yellow.
       return (
-        <svg {...common}>
-          <circle cx="86" cy="28" r="12" class="illu-fill" />
-          <path d="M6 58c18-6 36-6 54 0s36 6 54 0" />
-          <path d="M6 68c18-5 36-5 54 0s36 5 54 0" />
-          <path d="M6 78c18-4 36-4 54 0s36 4 54 0" />
-          <path d="M22 58v-14M22 48l-4-4M22 48l4-4M22 52l-4-4M22 52l4-4" />
-          <path d="M38 56v-12M38 47l-3-3M38 47l3-3M38 51l-3-3M38 51l3-3" />
+        <svg {...common} class={`${common.class} illu-flag`}>
+          <path d="M14 24c16-8 30 6 46-2s30-8 46 0v22c-16-8-30-6-46 2s-30 6-46-2z" fill="#3b82f6" stroke="none" />
+          <path d="M14 44c16 8 30-6 46 2s30 10 46-2v22c-16 12-30 4-46-2s-30-10-46 2z" fill="#facc15" stroke="none" />
         </svg>
       );
     case 'polls':

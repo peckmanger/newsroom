@@ -1,0 +1,22 @@
+{
+  "_about": "Symbol pictures: key → English Wikipedia article whose Wikidata image (P18) is used. Countries by gazetteer id (src/geo.ts), topics by '~concept' (src/cluster.ts). No people, no logos, no flags.",
+  "~wahl": "Ballot box",
+  "~energie": "Wind turbine",
+  "~borse": "Frankfurt Stock Exchange",
+  "~klima": "Glacier",
+  "fr": "France", "gb": "United Kingdom", "ie": "Ireland", "it": "Italy", "es": "Spain", "pt": "Portugal",
+  "nl": "Netherlands", "be": "Belgium", "lu": "Luxembourg", "ch": "Switzerland", "at": "Austria", "pl": "Poland",
+  "cz": "Czech Republic", "sk": "Slovakia", "hu": "Hungary", "ro": "Romania", "bg": "Bulgaria", "gr": "Greece",
+  "hr": "Croatia", "rs": "Serbia", "ba": "Bosnia and Herzegovina", "xk": "Kosovo", "si": "Slovenia", "dk": "Denmark",
+  "se": "Sweden", "no": "Norway", "fi": "Finland", "ee": "Estonia", "lv": "Latvia", "lt": "Lithuania",
+  "ua": "Ukraine", "ru": "Russia", "by": "Belarus", "md": "Moldova", "ge": "Georgia (country)", "tr": "Turkey",
+  "us": "United States", "ca": "Canada", "mx": "Mexico", "br": "Brazil", "ar": "Argentina", "ve": "Venezuela",
+  "co": "Colombia", "cl": "Chile", "pe": "Peru", "cu": "Cuba", "ht": "Haiti", "il": "Israel",
+  "ps": "State of Palestine", "lb": "Lebanon", "sy": "Syria", "iq": "Iraq", "ir": "Iran", "sa": "Saudi Arabia",
+  "ye": "Yemen", "ae": "United Arab Emirates", "qa": "Qatar", "jo": "Jordan", "eg": "Egypt", "ly": "Libya",
+  "tn": "Tunisia", "dz": "Algeria", "ma": "Morocco", "sd": "Sudan", "et": "Ethiopia", "so": "Somalia",
+  "ke": "Kenya", "ng": "Nigeria", "ml": "Mali", "ne": "Niger", "cd": "Democratic Republic of the Congo",
+  "za": "South Africa", "cn": "China", "tw": "Taiwan", "jp": "Japan", "kr": "South Korea", "kp": "North Korea",
+  "in": "India", "pk": "Pakistan", "af": "Afghanistan", "bd": "Bangladesh", "mm": "Myanmar", "th": "Thailand",
+  "vn": "Vietnam", "ph": "Philippines", "id": "Indonesia", "au": "Australia", "nz": "New Zealand"
+}

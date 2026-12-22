@@ -455,11 +455,6 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .state { stroke: var(--story); stroke-width: 1.2; stroke-linejoin: round; cursor: pointer; transition: fill-opacity 0.2s; }
 .state:active { fill-opacity: 1; }
 .state-sel { fill: none; stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 2px rgba(0,0,0,0.7)); stroke-linejoin: round; pointer-events: none; }
-.hemi svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
-.hemi-total { text-anchor: middle; font-size: 22px; font-weight: 800; fill: var(--ink); }
-.hemi-sub { text-anchor: middle; font-size: 7px; fill: var(--muted); }
-.hemi-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin: 8px 0 2px; font-weight: 600; }
-.hemi-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 5px; margin-right: 5px; }
 .poll-next { display: flex; gap: 10px; align-items: center; justify-content: space-between; width: 100%; }
 .flag-dot { flex-shrink: 0; width: 22px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
 
@@ -640,3 +635,10 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .rank-n { width: 22px; font-size: 18px; font-weight: 800; color: #d97706; font-variant-numeric: tabular-nums; }
 .rank-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; font-size: 15px; }
 .rank-list b { font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* Pictures on cards: the outlet's own (Tagesschau) or a labelled symbol picture. */
+.fcard-body.has-pic { display: grid; grid-template-columns: 1fr 84px; gap: 12px; align-items: start; }
+.fcard-pic { width: 84px; height: 84px; margin-top: 10px; border-radius: 12px; object-fit: cover; background: var(--line); }
+.fcard-credit { margin-top: 6px; font-size: 0.6875em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-pic figcaption a { color: inherit; }
+.symbol-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--ink); font-weight: 600; font-size: 0.85em; }

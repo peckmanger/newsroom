@@ -1,4 +1,4 @@
-import type { Article, Block } from './types';
+import type { Article, Block, Picture } from './types';
 
 // Shapes of the Tagesschau API (https://github.com/bundesAPI/tagesschau-api), only the fields we use.
 // The list shows headline, teaser and link; the article text is loaded from `details` when opened (no images).
@@ -33,6 +33,10 @@ const videoBlock = (v?: TsVideo): Block | null => {
   const src = https(s.h264m ?? s.h264l ?? s.h264s ?? s.adaptivestreaming);
   return src ? { kind: 'video', src, poster: tsImageUrl(v?.teaserImage), title: v?.title } : null;
 };
+const tsPicture = (img?: TsImage): Picture | undefined => {
+  const src = tsImageUrl(img);
+  return src ? { src, alt: img?.alttext ?? img?.title ?? '', credit: img?.copyright ? `Bild: ${img.copyright}` : 'Bild: tagesschau.de' } : undefined;
+};
 export interface TsItem {
   sophoraId?: string;
   externalId?: string;
@@ -64,6 +68,7 @@ export function mapTagesschau(item: TsItem, sourceId = 'tagesschau', rank?: numb
     breaking: !!item.breakingNews,
     categories: [item.ressort, ...(item.tags ?? []).map((t) => t.tag)].filter((c): c is string => !!c),
     rank,
+    image: tsPicture(item.teaserImage),
     detailsUrl: /^https:\/\/www\.tagesschau\.de\/api2u\//.test(item.details ?? '') ? item.details : undefined
   };
 }

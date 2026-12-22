@@ -1,6 +1,7 @@
 import type { Entry } from '../cluster';
 import { sourceById } from '../sources';
 import type { Article } from '../types';
+import { usePicture } from '../symbols';
 import { timeAgo } from '../util';
 
 interface CardProps {
@@ -69,6 +70,7 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
   const { lead, related } = entry;
   const all = [lead, ...related];
   const breaking = all.some((a) => a.breaking);
+  const pic = usePicture(lead);
   return (
     <article class={`story ${big ? 'big' : ''} ${breaking ? 'is-breaking' : ''}`}>
       <button class={`story-lead ${readIds.includes(lead.id) ? 'is-read' : ''}`} onClick={() => onOpen(lead)}>
@@ -77,8 +79,14 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
           {breaking ? 'EILMELDUNG · ' : ''}{meta(lead).toUpperCase()}
         </div>
         {lead.topline && <div class="story-topline">{lead.topline}</div>}
-        <div class="story-title">{lead.title}</div>
-        {lead.summary && <div class="summary">{lead.summary}</div>}
+        <div class={pic ? 'fcard-body has-pic' : 'fcard-body'}>
+          <div>
+            <div class="story-title">{lead.title}</div>
+            {lead.summary && <div class="summary">{lead.summary}</div>}
+          </div>
+          {pic && <img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />}
+        </div>
+        {pic && <div class="fcard-credit">{pic.credit}</div>}
       </button>
       {related.length > 0 && (
         <div class="story-more">
@@ -104,6 +112,7 @@ export function FeedCard({ entry, readIds, onOpen, num }: { entry: Entry; readId
   const src = sourceById(lead.sourceId);
   const breaking = [lead, ...related].some((a) => a.breaking);
   const read = readIds.includes(lead.id);
+  const pic = usePicture(lead);
   return (
     <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''}`}>
       <button class="fcard-main" onClick={() => onOpen(lead)}>
@@ -115,8 +124,14 @@ export function FeedCard({ entry, readIds, onOpen, num }: { entry: Entry; readId
         </div>
         {breaking && <div class="fcard-flag"><span class="live-dot" aria-hidden="true" />Eilmeldung</div>}
         {lead.topline && <div class="fcard-topline">{lead.topline}</div>}
-        <div class="fcard-title">{lead.title}</div>
-        {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
+        <div class={pic ? 'fcard-body has-pic' : 'fcard-body'}>
+          <div>
+            <div class="fcard-title">{lead.title}</div>
+            {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
+          </div>
+          {pic && <img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />}
+        </div>
+        {pic && <div class="fcard-credit">{pic.credit}</div>}
         {src?.paywall && <span class="lock">Abo möglich</span>}
       </button>
       {related.length > 0 && (

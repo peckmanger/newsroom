@@ -29,3 +29,5 @@ jobs:
         run: node scripts/fetch-energy.mjs dist/feeds
       - name: Check rail data
         run: node scripts/fetch-rail.mjs dist/feeds
+      - name: Check symbol pictures
+        run: node scripts/fetch-symbols.mjs dist/feeds

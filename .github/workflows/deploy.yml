@@ -56,6 +56,15 @@ jobs:
         env:
           AGSI_KEY: ${{ secrets.AGSI_KEY }}
           TANKERKOENIG_KEY: ${{ secrets.TANKERKOENIG_KEY }}
+      - id: month
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .symbol-cache
+          key: symbols-${{ steps.month.outputs.m }}
+          restore-keys: symbols-
+      - name: Fetch symbol pictures (Wikimedia Commons, free licences)
+        run: node scripts/fetch-symbols.mjs dist/feeds
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
