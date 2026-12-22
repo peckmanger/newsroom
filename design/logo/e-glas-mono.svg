@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- One-colour version for Android themed icons. Only the shape counts: the launcher picks the colour. -->
+  <defs>
+    <mask id="cut"><rect width="1024" height="1024" fill="#fff"/><rect x="162" y="295" width="608" height="548" rx="120" fill="#000"/></mask>
+    <mask id="lines">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <rect x="266" y="447" width="310" height="60" rx="30" fill="#000"/>
+      <rect x="266" y="549" width="400" height="36" rx="18" fill="#000"/>
+      <rect x="266" y="621" width="300" height="36" rx="18" fill="#000"/>
+      <rect x="266" y="693" width="360" height="36" rx="18" fill="#000"/>
+    </mask>
+  </defs>
+  <g id="art">
+    <circle cx="702" cy="337" r="150" fill="#000" mask="url(#cut)"/>
+    <rect x="186" y="319" width="560" height="500" rx="96" fill="#000" mask="url(#lines)"/>
+  </g>
+</svg>
