@@ -556,7 +556,7 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .globe-dot.is-breaking .globe-n { fill: #fff; }
 .globe-label { text-anchor: middle; font-size: 10px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(10, 20, 40, 0.8); stroke-width: 3px; pointer-events: none; }
 .globe-zoom { position: absolute; right: 4px; bottom: 4px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; }
-.globe-zoom button { width: 40px; height: 40px; font-size: 22px; font-weight: 500; color: var(--ink); }
+.globe-zoom button { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 500; line-height: 1; color: #fff; }
 .globe-zoom button + button { border-top: 1px solid var(--line); }
 .globe-zoom button:disabled { opacity: 0.35; }
 
@@ -686,7 +686,7 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .wide .sticky-head { top: -14px; }
 .wide .topics { flex-wrap: wrap; gap: 6px; padding: 10px 16px; }
 .wide .fcard { flex-shrink: 0; }
-.wide .fcard.is-selected { outline: 2px solid var(--ink); outline-offset: 0; }
+.wide .fcard.is-selected, .wide .ts-item.is-selected { outline: 2px solid var(--ink); outline-offset: 0; }
 @media (hover: hover) {
   .side-item:hover:not(.on), .side-search:hover { background: var(--glass-on); }
   .wide .fcard:not(.is-selected):hover { outline: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
@@ -740,6 +740,18 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .ua-map-card .tile-title { font-size: 16px; }
 .ua-map-card .tile-illu { flex-shrink: 0; margin: 0; }
 .ua-map-card.is-selected { outline: 2px solid var(--ink); }
+
+/* Globe: fills the article column, so zooming in is only cut off by the column itself */
+.pane .globe-stage { position: absolute; inset: 0; }
+.pane .globe-stage .globe { display: block; -webkit-user-select: none; user-select: none; }
+.pane .globe-zoom { right: 18px; bottom: 18px; }
+.pane .globe-intro { position: absolute; top: 20px; left: 24px; max-width: 300px; pointer-events: none; }
+.pane .globe-intro h1 { font-size: 24px; letter-spacing: -0.02em; }
+.pane .globe-intro p { margin: 0; }
+.pane .globe-intro, .pane .globe-credit { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.pane .globe-credit { position: absolute; left: 24px; bottom: 16px; max-width: calc(100% - 110px); margin: 0; font-size: 11px; pointer-events: none; }
+.globe-chips .topic { background: var(--story); }
+.globe-chips .topic.on { background: var(--ink); }
 
 /* Settings use both columns */
 .wide.tab-settings .main { grid-column: 2 / -1; margin: 12px 12px 12px 16px; border-radius: 22px; background: var(--bg); }

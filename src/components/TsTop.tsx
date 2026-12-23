@@ -21,6 +21,26 @@ export function TsTopButton({ items, onOpen }: { items: Article[]; onOpen: () =>
   );
 }
 
+/** The numbered stories. On the desktop they are the list column and `selectedId` marks the open one. */
+export function TsList({ items, readIds, onOpen, selectedId }: { items: Article[]; readIds: string[]; onOpen: (a: Article) => void; selectedId?: string }) {
+  return (
+    <ol class="ts-list">
+      {items.map((a, i) => (
+        <li key={a.id}>
+          <button class={`ts-item ${readIds.includes(a.id) ? 'is-read' : ''} ${a.breaking ? 'is-breaking' : ''} ${selectedId === a.id ? 'is-selected' : ''}`} aria-current={selectedId === a.id ? 'true' : undefined} onClick={() => onOpen(a)}>
+            <span class="ts-n">{i + 1}</span>
+            <span class="ts-body">
+              <span class="meta">{a.breaking ? <span class="dot-breaking">Eilmeldung · </span> : null}{a.topline ? `${a.topline} · ` : ''}{timeAgo(a.date)}</span>
+              <span class="ts-title">{a.title}</span>
+              {a.summary && <span class="fcard-sum">{a.summary}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The Tagesschau homepage in its editors' order. */
 export function TsTopSheet({ items, readIds, onClose, onOpen }: { items: Article[]; readIds: string[]; onClose: () => void; onOpen: (a: Article) => void }) {
   const swipe = useSwipeBack(onClose);
@@ -31,20 +51,7 @@ export function TsTopSheet({ items, readIds, onClose, onOpen }: { items: Article
       </div>
       <div class="reader-scroll">
         <SectionHero kicker="Tagesschau" title="Top-Meldungen" sub="Die Startseite der Tagesschau in der Reihenfolge der Redaktion." art="top" accent="#1d4ed8" />
-        <ol class="ts-list">
-          {items.map((a, i) => (
-            <li key={a.id}>
-              <button class={`ts-item ${readIds.includes(a.id) ? 'is-read' : ''} ${a.breaking ? 'is-breaking' : ''}`} onClick={() => onOpen(a)}>
-                <span class="ts-n">{i + 1}</span>
-                <span class="ts-body">
-                  <span class="meta">{a.breaking ? <span class="dot-breaking">Eilmeldung · </span> : null}{a.topline ? `${a.topline} · ` : ''}{timeAgo(a.date)}</span>
-                  <span class="ts-title">{a.title}</span>
-                  {a.summary && <span class="fcard-sum">{a.summary}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        <TsList items={items} readIds={readIds} onOpen={onOpen} />
       </div>
     </div>
   );

@@ -2,14 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { useBack } from './back';
 import { clusterArticles, type Entry } from './cluster';
 import { FeedCard, StoryCard } from './components/Cards';
-import { GlobeSheet } from './components/Globe';
+import { GlobePane, GlobeSheet, storiesByCountry } from './components/Globe';
 import { PollsSheet } from './components/Polls';
 import { EnergyLine, EnergySheet } from './components/Energy';
 import { SectionTile } from './components/Hero';
 import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { ukraineEntries, UkraineMapCard, UkraineSheet } from './components/Ukraine';
-import { TsTopButton, TsTopSheet } from './components/TsTop';
+import { TsList, TsTopButton, TsTopSheet } from './components/TsTop';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
@@ -19,7 +19,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { placeFor, WeatherCard, WeatherSheet } from './components/Weather';
 import { useFeeds } from './feeds';
 import { muteFilter } from './filter';
-import { regionOf } from './geo';
+import { countryById, regionOf } from './geo';
 import { breakingSince, remember, useHistory } from './history';
 import { BUNDESLAENDER, REGION_LABEL, SOURCES, sourceById, type Region } from './sources';
 import { useStatusBar } from './statusbar';
@@ -101,6 +101,9 @@ export function App() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const election = useMemo(() => pickElection(), []);
   const wide = useWide();
+  /** Desktop globe: the chosen countries, and those in sight while it is zoomed in. */
+  const [globePick, setGlobePick] = useState<string[]>([]);
+  const [globeView, setGlobeView] = useState<string[] | null>(null);
   const main = useRef<HTMLElement>(null);
 
   const langOk = (id: string) => settings.languages.includes(sourceById(id)?.lang ?? '');
@@ -194,13 +197,20 @@ export function App() {
   };
 
   // Desktop: list and article sit side by side. Section pages use the article column, the search uses the list column.
-  const paneSheet = sheet === 'search' ? null : sheet;
-  // Ukraine also fills the list column: its stories there, the map or the chosen story in the article column.
-  const ukraineList = wide && sheet === 'ukraine';
-  const view = ukraineList ? 'ukraine' : tab;
+  // Ukraine, globe and Tagesschau fill both: their stories in the list, the map, globe or chosen story beside it.
+  const listSheet = wide && (sheet === 'ukraine' || sheet === 'globe' || sheet === 'tstop') ? sheet : null;
+  const view = listSheet ?? tab;
+  const paneSheet = sheet === 'search' || listSheet === 'tstop' ? null : sheet;
+  const ukraineList = view === 'ukraine';
   const ukraine = useMemo(() => (ukraineList ? ukraineEntries(visible) : []), [ukraineList, visible]);
-  useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view]);
-  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], settings: undefined }[tab];
+  const byCountry = useMemo(() => (view === 'globe' ? storiesByCountry(visible) : []), [view, visible]);
+  const globeIds = globePick.length ? globePick : globeView;
+  const globeStories = useMemo(() => {
+    const lists = globeIds ? byCountry.filter(([id]) => globeIds.includes(id)) : byCountry;
+    return clusterArticles([...new Set(lists.flatMap(([, l]) => l))]).slice(0, 60);
+  }, [byCountry, globeIds?.join()]);
+  useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view, globeIds?.join()]);
+  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], settings: undefined, tstop: tsTop[0], ukraine: undefined, globe: undefined }[view];
   // Until a story is chosen, the first one of the list is shown.
   const shown = open ?? (paneSheet ? null : first ?? null);
   const selectedId = wide && !paneSheet ? shown?.id : undefined;
@@ -209,9 +219,14 @@ export function App() {
     setOpen(a);
   };
   const pin = () => { if (!open && shown) setOpen(shown); };
+  const pickOnGlobe = (ids: string[]) => {
+    setGlobePick(ids);
+    setOpen(null);
+  };
   const openSection = (s: Sheet) => {
     if (tab === 'settings') go('top');
     if (s !== 'search') setOpen(null);
+    if (s === 'globe') pickOnGlobe([]);
     setSheet(s);
   };
   const openSource = (id: string) => {
@@ -239,6 +254,7 @@ export function App() {
         document.querySelector<HTMLInputElement>('.search-input')?.focus();
       } else if (e.key === 'Escape') {
         if (open && paneSheet) setOpen(null);
+        else if (view === 'globe' && globePick.length) setGlobePick([]);
         else if (sheet) setSheet(null);
       }
     };
@@ -291,9 +307,10 @@ export function App() {
   const pages = (
     <>
       {sheet === 'weather' && <WeatherSheet place={place} reports={reports} onClose={() => setSheet(null)} onOpenReport={setOpen} />}
-      {sheet === 'globe' && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
+      {view === 'globe' && <GlobePane byCountry={byCountry} picked={globePick} onPick={pickOnGlobe} onView={setGlobeView} onClose={() => setSheet(null)} />}
+      {sheet === 'globe' && !wide && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
       {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
-      {sheet === 'tstop' && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'tstop' && !wide && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
       {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
       {sheet === 'rail' && <RailSheet onClose={() => setSheet(null)} />}
@@ -322,6 +339,32 @@ export function App() {
             ) : (
               <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldungen'} text={feed.loading ? '' : 'Gerade keine Meldungen zur Ukraine in deinen Quellen.'} />
             )}
+          </>
+        )}
+
+        {view === 'globe' && (
+          <>
+            {header(globePick.length === 1 ? countryById(globePick[0])?.name ?? 'Globus' : globeIds ? 'Ausschnitt' : 'Weltweit')}
+            <p class="muted small pad intro">Meldungen der letzten 24 Stunden{globeIds && globePick.length !== 1 && globeIds.length ? `: ${byCountry.filter(([id]) => globeIds.includes(id)).slice(0, 6).map(([id]) => countryById(id)?.name).join(', ')}${globeIds.length > 6 ? ' …' : ''}` : ''}</p>
+            <nav class="topics globe-chips" aria-label="Länder">
+              <button class={`topic ${globeIds ? '' : 'on'}`} onClick={() => pickOnGlobe([])} aria-pressed={!globeIds}>Alle</button>
+              {byCountry.filter(([id], i) => i < 8 || globePick.includes(id)).map(([id, l]) => (
+                <button key={id} class={`topic ${globePick.includes(id) ? 'on' : ''}`} onClick={() => pickOnGlobe([id])} aria-pressed={globePick.includes(id)}>{countryById(id)?.name} {l.length}</button>
+              ))}
+            </nav>
+            {globeStories.length ? (
+              <EntryList entries={globeStories} readIds={readIds} onOpen={setOpen} selectedId={open?.id} />
+            ) : (
+              <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldungen'} text={feed.loading ? '' : 'Aus diesem Ausschnitt gibt es gerade keine Meldungen.'} />
+            )}
+          </>
+        )}
+
+        {view === 'tstop' && (
+          <>
+            {header('Tagesschau-Top')}
+            <p class="muted small pad intro">Die Startseite der Tagesschau in der Reihenfolge der Redaktion.</p>
+            <TsList items={tsTop} readIds={readIds} onOpen={setOpen} selectedId={selectedId} />
           </>
         )}
 
