@@ -4,7 +4,7 @@ import { SPORT_WORDS } from '../filter';
 import { isAndroid, isInstalled, isIOS, useInstall } from '../platform';
 import { BUNDESLAENDER, LANGUAGES, REGION_LABEL, SOURCES, type Region } from '../sources';
 import { TOPICS } from '../topics';
-import { store, useStore, type Settings as S } from '../storage';
+import { MAX_FAVORITES, store, useStore, type Settings as S } from '../storage';
 
 function toggle(list: string[], id: string, on: boolean) {
   return on ? [...list.filter((x) => x !== id), id] : list.filter((x) => x !== id);
@@ -48,6 +48,14 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
     }
   };
 
+  const favorites = s.favorites.slice(0, MAX_FAVORITES);
+  const favoriteOptions = SOURCES.filter((x) => !x.breaking && (s.languages.includes(x.lang) || favorites.includes(x.id)));
+  const pickFavorite = (i: number, id: string) => {
+    const next = [...favorites];
+    next[i] = id;
+    set({ favorites: next.filter(Boolean) });
+  };
+
   const moveTab = (id: string, dir: -1 | 1) => {
     const t = [...s.tabSources];
     const i = t.indexOf(id);
@@ -60,6 +68,20 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
   return (
     <div class="page settings">
       <h1 class="page-title">Einstellungen</h1>
+
+      <section class="card group">
+        <h2 class="group-title">Lieblingsquellen</h2>
+        <p class="muted small">Bis zu drei. Sie stehen im Feed ganz vorn und bekommen auf der Top-Seite einen Knopf zu ihrer eigenen Seite.</p>
+        {Array.from({ length: MAX_FAVORITES }, (_, i) => (
+          <label key={i} class="field">
+            <span>{i + 1}. Quelle</span>
+            <select class="select" value={favorites[i] ?? ''} disabled={i > favorites.length} onChange={(e) => pickFavorite(i, (e.target as HTMLSelectElement).value)}>
+              <option value="">Keine</option>
+              {favoriteOptions.filter((x) => x.id === favorites[i] || !favorites.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        ))}
+      </section>
 
       <section class="card group">
         <h2 class="group-title">Sprachen</h2>
@@ -114,6 +136,17 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
             <option value="0">Keins</option>
             {BUNDESLAENDER.map((name, i) => <option key={name} value={String(i + 1)}>{name}</option>)}
           </select>
+        </label>
+      </section>
+
+      <section class="card group">
+        <h2 class="group-title">Wetter</h2>
+        <label class="field">
+          <span>
+            Wetter anzeigen
+            <span class="muted small block">Vorhersage auf der Top-Seite, mit den Wetterberichten der Tagesschau.</span>
+          </span>
+          <input type="checkbox" class="switch" checked={s.showWeather} onChange={(e) => set({ showWeather: (e.target as HTMLInputElement).checked })} />
         </label>
       </section>
 

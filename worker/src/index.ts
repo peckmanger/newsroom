@@ -22,6 +22,7 @@ const ALLOWED_HOSTS = new Set([
   'newsfeed.zeit.de',
   'rss.orf.at',
   'www.srf.ch',
+  'www.nzz.ch',
   'feeds.bbci.co.uk',
   'www.theguardian.com',
   'monde-diplomatique.de',

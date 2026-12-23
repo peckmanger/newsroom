@@ -6,7 +6,8 @@ A calm, ad-free news reader for iPhone, Android and desktop, built as a Progress
 
 ## Features
 
-- **Top-News:** the most important stories right now, as one card per story with the other outlets' versions inside. Switch between Alle, Deutschland, Europa and International (sorted by the countries a story mentions).
+- **Top-News:** on the phone the page opens with the Tagesschau homepage's top stories in the editors' order, each with picture, teaser and the other outlets' versions. Below them come the favourite outlets, the sections (Ukraine, Umfragen, Energie, Bahn) and the remaining top stories, which can be switched between Alle, Deutschland, Europa and International (sorted by the countries a story mentions).
+- **Lieblingsquellen:** up to three outlets, chosen in the settings. They come first in the feed's outlet tabs, and each has its own page, opened from a button on Top-News.
 - **Globus:** a side view (globe button on Top-News) with dots where the last 24 hours' stories happen. Turn it with a finger, tap a dot for its headlines.
 - **Krieg in der Ukraine:** own map of Russian-controlled and contested places (VIINA data, updated daily), top stories on Ukraine, links to DeepStateMap and ISW. Opens from a tile on Top-News and from the globe.
 - **Umfragen:** own charts of the poll average and the single polls for the Bundestag and every Landtag (DAWUM data).
@@ -14,11 +15,11 @@ A calm, ad-free news reader for iPhone, Android and desktop, built as a Progress
 - **Mehrere Perspektiven:** the preview lists how other outlets report the same story.
 - **Themen:** Politik, Wirtschaft, Tech, Wissen, Kultur and Sport as filters in the feed; choose which ones in the settings.
 - **Sprachen:** German, English or both.
-- **Feed:** all chosen outlets in one list, newest first. The same story from several outlets is grouped ("Auch bei …").
+- **Feed:** all chosen outlets in one list, newest first. The same story is grouped into one card ("Auch bei …"), also across German and English, and does not appear again on its own.
 - **Outlet tabs** along the top. Choose and order them in the settings.
 - **Eilmeldungen:** breaking news of the last 24 hours (Tagesschau and SZ alerts, remembered on the device even after the outlets drop the flag), plus the day's big stories that at least three outlets cover.
 - **Vorschau:** tap a story for its headline, the outlet's own short teaser and a link to the full article on the outlet's site. Swipe from the left edge to go back.
-- **Wetter:** a forecast card at the top of Top-News and a full forecast (now, 24 hours, 7 days) with animated symbols. Tagesschau weather reports appear there as links instead of in the feed.
+- **Wetter:** off by default, switched on in the settings. A forecast card on Top-News and a full forecast (now, 24 hours, 7 days) with animated symbols. Tagesschau weather reports appear there as links instead of in the feed.
 - **Gespeichert:** bookmarks that work offline.
 - **Einstellungen:** sources for the feed and the tabs, a football and sport filter, your own muted words, a Bundesland for Tagesschau regional news, light or dark design, text size, export and import of all settings.
 - **Offline:** the last loaded headlines stay visible without a connection.

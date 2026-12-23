@@ -1,4 +1,4 @@
-import type { Entry } from '../cluster';
+import { outletCount, type Entry } from '../cluster';
 import { sourceById } from '../sources';
 import type { Article } from '../types';
 import { usePicture } from '../symbols';
@@ -68,6 +68,7 @@ export function ClusterCard({ entry, readIds, onOpen }: { entry: Entry; readIds:
  */
 export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void; big?: boolean }) {
   const { lead, related } = entry;
+  const outlets = outletCount(entry);
   const all = [lead, ...related];
   const breaking = all.some((a) => a.breaking);
   const pic = usePicture(lead);
@@ -90,7 +91,7 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
       </button>
       {related.length > 0 && (
         <div class="story-more">
-          <div class="story-count">{related.length + 1} Quellen berichten</div>
+          <div class="story-count">{outlets > 1 ? `${outlets} Quellen berichten` : 'Mehr dazu'}</div>
           {related.slice(0, 4).map((a) => (
             <button key={a.id} class={`story-row ${readIds.includes(a.id) ? 'is-read' : ''}`} onClick={() => onOpen(a)}>
               <span class="cluster-src">{sourceById(a.sourceId)?.name}</span>
@@ -105,6 +106,22 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
 }
 
 export const initials = (name: string) => name.replace(/^(The|Le|Die|Der)\s+/i, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+/** The rest of a story's group as small tags. A second article of the same outlet gets a number. */
+export function AlsoTags({ lead, related, readIds, onOpen }: { lead: Article; related: Article[]; readIds: string[]; onOpen: (a: Article) => void }) {
+  if (!related.length) return null;
+  const count = new Map([[lead.sourceId, 1]]);
+  return (
+    <div class="fcard-also">
+      <span class="fcard-also-label">{related.some((a) => a.sourceId !== lead.sourceId) ? 'Auch bei' : 'Mehr dazu'}</span>
+      {related.map((a) => {
+        const n = (count.get(a.sourceId) ?? 0) + 1;
+        count.set(a.sourceId, n);
+        return <button key={a.id} class={`fcard-tag ${readIds.includes(a.id) ? 'is-read' : ''}`} title={a.title} onClick={() => onOpen(a)}>{sourceById(a.sourceId)?.name}{n > 1 ? ` ${n}` : ''}</button>;
+      })}
+    </div>
+  );
+}
 
 /** Feed card: source and time on top, headline, two lines of teaser, other outlets as small tags. */
 export function FeedCard({ entry, readIds, onOpen, num, selected }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number; selected?: boolean }) {
@@ -134,14 +151,7 @@ export function FeedCard({ entry, readIds, onOpen, num, selected }: { entry: Ent
         {pic && <div class="fcard-credit">{pic.credit}</div>}
         {src?.paywall && <span class="lock">Abo möglich</span>}
       </button>
-      {related.length > 0 && (
-        <div class="fcard-also">
-          <span class="fcard-also-label">Auch bei</span>
-          {related.map((a) => (
-            <button key={a.id} class={`fcard-tag ${readIds.includes(a.id) ? 'is-read' : ''}`} onClick={() => onOpen(a)}>{sourceById(a.sourceId)?.name}</button>
-          ))}
-        </div>
-      )}
+      <AlsoTags lead={lead} related={related} readIds={readIds} onOpen={onOpen} />
     </article>
   );
 }

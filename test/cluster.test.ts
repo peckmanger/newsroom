@@ -17,12 +17,44 @@ describe('clusterArticles', () => {
     expect(entries[0].related.map((a) => a.id)).toEqual(['b']);
   });
 
-  it('never groups two articles from the same outlet', () => {
+  it('groups close headlines of one outlet and keeps its looser ones apart', () => {
     const entries = clusterArticles([
       art('a', 'wdr', 'Bahnstreik legt Pendlerverkehr lahm'),
-      art('b', 'wdr', 'Bahnstreik legt Pendlerverkehr weiter lahm', 30)
+      art('b', 'wdr', 'Bahnstreik legt Pendlerverkehr weiter lahm', 30),
+      art('c', 'wdr', 'Bahnstreik: Was Reisende jetzt wissen müssen', 40)
     ]);
+    expect(entries.map((e) => [e.lead.id, ...e.related.map((a) => a.id)])).toEqual([['a', 'b'], ['c']]);
+  });
+
+  it('adds a headline that matches a member of the group but not its lead', () => {
+    const entries = clusterArticles([
+      art('a', 'bbc', 'Zelensky and Putin hold ceasefire talks in Geneva'),
+      art('b', 'tagesschau', 'Selenskyj und Putin: Gespräche über Waffenruhe in Genf', 10),
+      art('c', 'wdr', 'Waffenruhe: Selenskyj reist nach Genf', 20)
+    ]);
+    expect(entries).toHaveLength(1);
+  });
+
+  it('merges groups that a later headline connects, and lists every article once', () => {
+    const list = [
+      art('a', 'zdf', 'Kabinett billigt Rentenpaket'),
+      art('b', 'wdr', 'Rentenniveau bleibt stabil: Merz verteidigt Reform', 5),
+      art('c', 'dlf', 'Kabinett billigt Rentenpaket, Rentenniveau bleibt stabil', 10),
+      art('d', 'bbc', 'Floods hit southern Spain', 15)
+    ];
+    const entries = clusterArticles(list);
     expect(entries).toHaveLength(2);
+    expect(entries.flatMap((e) => [e.lead, ...e.related]).map((a) => a.id).sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('does not chain different stories on the same subject into one', () => {
+    const entries = clusterArticles([
+      art('a', 'tagesschau', 'Ukraine: Drohnenangriff auf Odessa beschädigt Hafen'),
+      art('b', 'bbc', 'Ukraine: EU leaders agree new loan at Brussels summit', 10),
+      art('c', 'zdf', 'Ukraine: Selenskyj entlässt Verteidigungsminister', 20),
+      art('d', 'guardian', 'Russia and Ukraine exchange 200 prisoners', 30)
+    ]);
+    expect(entries).toHaveLength(4);
   });
 
   it('ignores short and common words', () => {

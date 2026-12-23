@@ -140,35 +140,107 @@ const langOf = (a: Article) => sourceById(a.sourceId)?.lang ?? 'de';
 
 const WINDOW = 18 * 60 * 60 * 1000;
 
+interface Item { a: Article; t: Set<string>; f: Set<string>; lang: string }
+
+/** Share of a group's articles an article must match, so one loose link does not chain unrelated stories. */
+const SHARE = 1 / 3;
+
+function sameStory(x: Item, y: Item, threshold: number): boolean {
+  if (Math.min(x.t.size, y.t.size) < 2 || Math.abs(x.a.date - y.a.date) >= WINDOW) return false;
+  let words = 0;
+  x.t.forEach((w) => y.t.has(w) && words++);
+  let shared = 0;
+  x.f.forEach((w) => y.f.has(w) && shared++);
+  const byWords = words / Math.min(x.t.size, y.t.size);
+  const byFeatures = shared / Math.min(x.f.size, y.f.size);
+  // One outlet often runs several pieces on one topic, so its own headlines must be closer.
+  if (x.a.sourceId === y.a.sourceId) return words >= 3 && byWords >= threshold + 0.1;
+  if (byWords >= threshold || byFeatures >= threshold + 0.1) return true;
+  // Across languages headlines share fewer words, so ask for three shared features instead.
+  return x.lang !== y.lang && shared >= 3 && byFeatures >= 0.45;
+}
+
 /**
- * Groups headlines about the same story from different outlets, across German and English: words
- * are compared directly within one language, and through shared concepts, names and countries
- * across languages. Input must be sorted newest first.
+ * Groups headlines about the same story, across outlets and across German and English: words are
+ * compared directly within one language, and through shared concepts, names and countries across
+ * languages. Every article ends up in exactly one entry. Groups that turn out to tell the same
+ * story are merged, so a story does not show up once as a group and again on its own.
+ * Input must be sorted newest first; the newest article leads its group.
  */
 export function clusterArticles(articles: Article[], threshold = 0.5): Entry[] {
-  type Group = Entry & { t: Set<string>; f: Set<string>; lang: string; sources: Set<string> };
-  const entries: Group[] = [];
-  const matches = (e: Group, a: Article, t: Set<string>, f: Set<string>) => {
-    if (e.sources.has(a.sourceId) || Math.abs(e.lead.date - a.date) >= WINDOW) return false;
-    if (similarity(e.t, t) >= threshold || similarity(e.f, f) >= threshold + 0.1) return t.size >= 2;
-    // Across languages headlines share fewer words, so ask for three shared features instead.
-    if (e.lang !== langOf(a)) {
-      let shared = 0;
-      f.forEach((x) => e.f.has(x) && shared++);
-      return shared >= 3 && similarity(e.f, f) >= 0.45;
+  const items: Item[] = articles.map((a) => ({ a, t: tokens(a.title), f: features(a), lang: langOf(a) }));
+
+  // Compare only headlines that share a word or feature.
+  const links = items.map(() => new Set<number>());
+  const index = new Map<string, number[]>();
+  items.forEach((x, i) => {
+    const near = new Set<number>();
+    for (const w of new Set([...x.t, ...x.f])) {
+      const list = index.get(w);
+      if (list) {
+        list.forEach((j) => near.add(j));
+        list.push(i);
+      } else index.set(w, [i]);
     }
-    return false;
+    for (const j of near) {
+      if (sameStory(items[j], x, threshold)) {
+        links[i].add(j);
+        links[j].add(i);
+      }
+    }
+  });
+
+  const share = (g: number[], h: number[]) => {
+    let n = 0;
+    for (const i of g) for (const j of h) if (links[i].has(j)) n++;
+    return n / (g.length * h.length);
   };
-  for (const a of articles) {
-    const t = tokens(a.title);
-    const f = features(a);
-    const match = entries.find((e) => matches(e, a, t, f));
-    if (match) {
-      match.related.push(a);
-      match.sources.add(a.sourceId);
-    } else {
-      entries.push({ lead: a, related: [], t, f, lang: langOf(a), sources: new Set([a.sourceId]) });
+  const near = (g: number[], h: number[]) => Math.abs(items[g[0]].a.date - items[h[0]].a.date) < WINDOW;
+
+  let groups: number[][] = [];
+  items.forEach((_, i) => {
+    const match = links[i].size ? groups.find((g) => near(g, [i]) && (links[i].has(g[0]) || share(g, [i]) >= SHARE)) : undefined;
+    if (match) match.push(i);
+    else groups.push([i]);
+  });
+
+  // An article can link two groups that started apart: merge them until nothing changes.
+  for (let changed = true; changed; ) {
+    changed = false;
+    const groupOf = new Map<number, number[]>();
+    groups.forEach((g) => g.forEach((i) => groupOf.set(i, g)));
+    for (const g of groups) {
+      if (!g.length) continue;
+      const linked = new Set(g.flatMap((i) => [...links[i]].map((j) => groupOf.get(j)!)));
+      for (const h of linked) {
+        if (h === g || !h.length || !near(g, h) || share(g, h) < SHARE) continue;
+        const [into, from] = g[0] < h[0] ? [g, h] : [h, g];
+        for (const i of from) groupOf.set(i, into);
+        into.push(...from);
+        into.sort((x, y) => x - y);
+        from.length = 0;
+        changed = true;
+        if (from === g) break;
+      }
     }
+    groups = groups.filter((g) => g.length);
   }
-  return entries.map(({ lead, related }) => ({ lead, related }));
+  return groups.map(([lead, ...rest]) => ({ lead: items[lead].a, related: byOutlet(items[lead].a, rest.map((i) => items[i].a)) }));
 }
+
+/** Other outlets' versions first (one each), then further articles of outlets already named. */
+function byOutlet(lead: Article, related: Article[]): Article[] {
+  const seen = new Set([lead.sourceId]);
+  const first: Article[] = [];
+  const more: Article[] = [];
+  for (const a of related) {
+    (seen.has(a.sourceId) ? more : first).push(a);
+    seen.add(a.sourceId);
+  }
+  return [...first, ...more];
+}
+
+/** How many different outlets report the story. */
+export const outletCount = (e: Entry): number => new Set([e.lead, ...e.related].map((a) => a.sourceId)).size;
+
+export const articlesOf = (e: Entry): Article[] => [e.lead, ...e.related];
