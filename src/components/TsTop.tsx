@@ -1,27 +1,37 @@
-import { useSwipeBack } from '../swipe';
-import { SectionHero } from './Hero';
+import type { Entry } from '../cluster';
 import type { Article } from '../types';
 import { timeAgo } from '../util';
-import { IconBack } from './Icons';
+import { AlsoTags } from './Cards';
 
-/** Entry on Top-News: the first headline of the Tagesschau homepage and a way in to all ten. */
-export function TsTopButton({ items, onOpen }: { items: Article[]; onOpen: () => void }) {
+/**
+ * Start of Top-News on the phone: the Tagesschau homepage in its editors' order, every story open
+ * with picture, teaser and the other outlets' versions.
+ */
+export function TsExpanded({ entries, readIds, onOpen }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void }) {
   return (
-    <button class="ts-top glass" onClick={onOpen} aria-label={`Top-Meldungen der Tagesschau, ${items.length} Meldungen`}>
-      <div class="ts-top-head">
-        <span class="ts-top-kicker">Top-Meldungen · Tagesschau</span>
-        <span class="ts-top-more">{items.length} <span aria-hidden="true">›</span></span>
-      </div>
-      <ol class="ts-top-preview">
-        {items.slice(0, 3).map((a, i) => (
-          <li key={a.id}><span class="ts-top-n">{i + 1}</span><span class="ts-top-t">{a.title}</span></li>
+    <section class="ts-open" aria-labelledby="ts-open-title">
+      <h2 id="ts-open-title" class="section-title">Tagesschau Top-Meldungen</h2>
+      <ol class="ts-list">
+        {entries.map(({ lead: a, related }, i) => (
+          <li key={a.id} class={`fcard ts-card ${i === 0 ? 'is-first' : ''} ${a.breaking ? 'is-breaking' : ''} ${readIds.includes(a.id) ? 'is-read' : ''}`}>
+            <button class="ts-card-main" onClick={() => onOpen(a)}>
+              {a.image && <img class="ts-card-pic" src={a.image.src} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />}
+              <span class="ts-body">
+                <span class="meta"><span class="ts-rank">{i + 1}</span>{a.breaking ? <span class="dot-breaking">Eilmeldung · </span> : null}{a.topline ? `${a.topline} · ` : ''}{timeAgo(a.date)}</span>
+                <span class="fcard-title">{a.title}</span>
+              </span>
+              {a.summary && <span class="fcard-sum">{a.summary}</span>}
+              {a.image && <span class="fcard-credit">{a.image.credit}</span>}
+            </button>
+            <AlsoTags lead={a} related={related} readIds={readIds} onOpen={onOpen} />
+          </li>
         ))}
       </ol>
-    </button>
+    </section>
   );
 }
 
-/** The numbered stories. On the desktop they are the list column and `selectedId` marks the open one. */
+/** The numbered stories. The list column on the desktop; `selectedId` marks the open one. */
 export function TsList({ items, readIds, onOpen, selectedId }: { items: Article[]; readIds: string[]; onOpen: (a: Article) => void; selectedId?: string }) {
   return (
     <ol class="ts-list">
@@ -38,21 +48,5 @@ export function TsList({ items, readIds, onOpen, selectedId }: { items: Article[
         </li>
       ))}
     </ol>
-  );
-}
-
-/** The Tagesschau homepage in its editors' order. */
-export function TsTopSheet({ items, readIds, onClose, onOpen }: { items: Article[]; readIds: string[]; onClose: () => void; onOpen: (a: Article) => void }) {
-  const swipe = useSwipeBack(onClose);
-  return (
-    <div class="reader tstop-sheet" role="dialog" aria-modal="true" aria-label="Top-Meldungen der Tagesschau" {...swipe}>
-      <div class="reader-bar">
-        <button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button>
-      </div>
-      <div class="reader-scroll">
-        <SectionHero kicker="Tagesschau" title="Top-Meldungen" sub="Die Startseite der Tagesschau in der Reihenfolge der Redaktion." art="top" accent="#1d4ed8" />
-        <TsList items={items} readIds={readIds} onOpen={onOpen} />
-      </div>
-    </div>
   );
 }

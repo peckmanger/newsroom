@@ -19,7 +19,7 @@ export interface Source {
 }
 
 /** Bump when new default sources should be switched on for existing users too. */
-export const SOURCES_VERSION = 4;
+export const SOURCES_VERSION = 5;
 
 // Feed URLs are the outlets' public endpoints. If one stops working, change it here
 // and add its host to the proxy allowlist in worker/src/index.ts.
@@ -43,6 +43,7 @@ const ALL_SOURCES: Source[] = [
   { id: 'zeit', name: 'Zeit', region: 'de', lang: 'de', kind: 'rss', url: 'https://newsfeed.zeit.de/index', paywall: true },
   { id: 'orf', name: 'ORF', region: 'eu', lang: 'de', kind: 'rss', url: 'https://rss.orf.at/news.xml' },
   { id: 'srf', name: 'SRF', region: 'eu', lang: 'de', kind: 'rss', url: 'https://www.srf.ch/news/bnf/rss/1646' },
+  { id: 'nzz', name: 'NZZ', region: 'eu', lang: 'de', kind: 'rss', url: 'https://www.nzz.ch/startseite.rss', paywall: true, defaultOn: true, since: 5 },
   { id: 'bbc', name: 'BBC News', region: 'eu', lang: 'en', kind: 'rss', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', defaultOn: true },
   { id: 'guardian', name: 'The Guardian', region: 'eu', lang: 'en', kind: 'rss', url: 'https://www.theguardian.com/world/rss', defaultOn: true },
   // Le Monde diplomatique: the English feed works. The German site (monde-diplomatique.de) currently offers no RSS feed,

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBack } from './back';
-import { clusterArticles, type Entry } from './cluster';
-import { FeedCard, StoryCard } from './components/Cards';
+import { articlesOf, clusterArticles, outletCount, type Entry } from './cluster';
+import { StoryCard } from './components/Cards';
+import { EntryList } from './components/EntryList';
 import { GlobePane, GlobeSheet, storiesByCountry } from './components/Globe';
 import { PollsSheet } from './components/Polls';
 import { EnergyLine, EnergySheet } from './components/Energy';
@@ -9,7 +10,8 @@ import { SectionTile } from './components/Hero';
 import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { ukraineEntries, UkraineMapCard, UkraineSheet } from './components/Ukraine';
-import { TsList, TsTopButton, TsTopSheet } from './components/TsTop';
+import { OutletButtons, OutletSheet } from './components/Outlet';
+import { TsExpanded, TsList } from './components/TsTop';
 import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
@@ -23,8 +25,8 @@ import { countryById, regionOf } from './geo';
 import { breakingSince, remember, useHistory } from './history';
 import { BUNDESLAENDER, REGION_LABEL, SOURCES, sourceById, type Region } from './sources';
 import { useStatusBar } from './statusbar';
-import { store, useStore } from './storage';
-import { topEntries } from './top';
+import { MAX_FAVORITES, store, useStore } from './storage';
+import { tagesschauEntries, topEntries, without } from './top';
 import { TOPICS, topicsOf } from './topics';
 import type { Article } from './types';
 import { timeAgo, todayLabel } from './util';
@@ -33,32 +35,8 @@ import { InPane, useWide } from './wide';
 
 type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
-type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail';
+type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail' | 'outlet';
 const HOUR = 60 * 60 * 1000;
-
-const sectionOf = (t: number, now: number) => {
-  if (now - t < HOUR) return 'Letzte Stunde';
-  const d = new Date(t).toDateString();
-  if (d === new Date(now).toDateString()) return 'Heute';
-  if (d === new Date(now - 86400000).toDateString()) return 'Gestern';
-  return 'Älter';
-};
-
-/** Feed: one card per story, under time headings, so each item stands apart. */
-function EntryList({ entries, readIds, onOpen, sections = true, ranks, selectedId }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void; sections?: boolean; ranks?: Map<string, number>; selectedId?: string }) {
-  const now = Date.now();
-  let last = '';
-  return (
-    <div class="stack feed-stack">
-      {entries.map((e) => {
-        const label = sections ? sectionOf(e.lead.date, now) : '';
-        const head = label !== last ? <h2 key={`h-${label}`} class="stack-head">{label}</h2> : null;
-        last = label;
-        return [head, <FeedCard key={e.lead.id} entry={e} readIds={readIds} onOpen={onOpen} num={ranks?.get(e.lead.id)} selected={!!selectedId && [e.lead, ...e.related].some((a) => a.id === selectedId)} />];
-      })}
-    </div>
-  );
-}
 
 /** Each story as its own card, so it is clear which headlines belong together. */
 function StoryStack({ entries, readIds, onOpen }: { entries: Entry[]; readIds: string[]; onOpen: (a: Article) => void }) {
@@ -99,6 +77,8 @@ export function App() {
   const [area, setArea] = useState<'all' | Region>('all');
   const [open, setOpen] = useState<Article | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  /** The favourite whose own page is open (sheet 'outlet'). */
+  const [outlet, setOutlet] = useState('');
   const election = useMemo(() => pickElection(), []);
   const wide = useWide();
   /** Desktop globe: the chosen countries, and those in sight while it is zoomed in. */
@@ -108,7 +88,10 @@ export function App() {
 
   const langOk = (id: string) => settings.languages.includes(sourceById(id)?.lang ?? '');
   const homeIds = settings.homeSources.filter(langOk);
-  const tabIds = settings.tabSources.filter(langOk);
+  const favoriteIds = settings.favorites.slice(0, MAX_FAVORITES).filter(langOk);
+  /** Source tabs: the favourites first, then the others. */
+  const otherTabIds = settings.tabSources.filter((id) => langOk(id) && !favoriteIds.includes(id));
+  const tabIds = [...favoriteIds, ...otherTabIds];
   const allIds = useMemo(() => [...new Set([...homeIds, ...tabIds])], [homeIds.join(), tabIds.join()]);
   const feed = useFeeds(allIds, settings.proxyUrl, settings.region);
 
@@ -143,18 +126,20 @@ export function App() {
     if (topic !== 'all' && !offeredTopics.some((t) => t.id === topic)) setTopic('all');
   }, [offeredTopics.map((t) => t.id).join()]);
 
-  // The Tagesschau homepage order (its "Top-Meldungen"): own page, and "Top n" marks in the feed.
-  const tsTop = useMemo(
-    () => visible.filter((a) => a.sourceId === 'tagesschau' && !a.regional && a.rank !== undefined).sort((a, b) => a.rank! - b.rank!).slice(0, 10),
-    [visible]
-  );
+  // The Tagesschau homepage order (its "Top-Meldungen"): start of Top-News on the phone, own list on the desktop, and "Top n" marks in the feed.
+  // The other outlets' versions come from the sources chosen for the feed.
+  const tsEntries = useMemo(() => {
+    const ranked = visible.filter((a) => a.sourceId === 'tagesschau' && !a.regional && a.rank !== undefined).sort((a, b) => a.rank! - b.rank!);
+    return tagesschauEntries(ranked, everything).map((e) => ({ ...e, related: e.related.filter((a) => homeIds.includes(a.sourceId)) }));
+  }, [visible, everything, homeIds.join()]);
+  const tsTop = useMemo(() => tsEntries.map((e) => e.lead), [tsEntries]);
   const tsRanks = useMemo(() => new Map(tsTop.map((a, i) => [a.id, i + 1])), [tsTop]);
 
   const home = useMemo(() => {
     const inTopic = (a: Article) => topic === 'all' || topicIds.get(a.id)?.includes(topic);
     if (chip === 'all') {
       if (topic === 'all') return clustered;
-      return clustered.filter((e) => [e.lead, ...e.related].some(inTopic));
+      return clustered.filter((e) => articlesOf(e).some(inTopic));
     }
     const items = (chip === 'region' ? visible.filter((a) => a.regional) : visible.filter((a) => a.sourceId === chip)).filter(inTopic);
     return items.map((lead) => ({ lead, related: [] }));
@@ -162,7 +147,9 @@ export function App() {
 
   const top = useMemo(() => topEntries(clustered, 60), [clustered]);
   const regions = useMemo(() => new Map(top.map((e) => [e.lead.id, regionOf(e)])), [top]);
-  const topShown = useMemo(() => (area === 'all' ? top.slice(0, 25) : top.filter((e) => regions.get(e.lead.id) === area).slice(0, 25)), [top, area, regions]);
+  // The phone shows the Tagesschau stories first, so they are left out of the list below them.
+  const topRest = useMemo(() => (wide ? top : without(top, tsEntries)), [wide, top, tsEntries]);
+  const topShown = useMemo(() => (area === 'all' ? topRest : topRest.filter((e) => regions.get(e.lead.id) === area)).slice(0, 25), [topRest, area, regions]);
 
   // Breaking news of the last 24 hours, also those the outlets no longer flag, grouped with other outlets' versions.
   const breaking = useMemo(() => {
@@ -175,15 +162,15 @@ export function App() {
   }, [history, visible, homeIds.join(), muted]);
   const bigStories = useMemo(() => {
     const now = Date.now();
-    const inBreaking = new Set(breaking.flatMap((e) => [e.lead, ...e.related]).map((a) => a.id));
-    return clustered.filter((e) => e.related.length >= 2 && now - e.lead.date < 24 * HOUR && ![e.lead, ...e.related].some((a) => inBreaking.has(a.id))).slice(0, 15);
+    const inBreaking = new Set(breaking.flatMap(articlesOf).map((a) => a.id));
+    return clustered.filter((e) => outletCount(e) >= 3 && now - e.lead.date < 24 * HOUR && !articlesOf(e).some((a) => inBreaking.has(a.id))).slice(0, 15);
   }, [clustered, breaking]);
   const breakingNow = breaking.some((e) => Date.now() - e.lead.date < 3 * HOUR);
 
   /** The same story from other outlets, for the preview. */
   const othersFor = (a: Article): Article[] => {
     const e = everything.find((x) => x.lead.id === a.id || x.related.some((r) => r.id === a.id));
-    return e ? [e.lead, ...e.related].filter((x) => x.id !== a.id) : [];
+    return e ? articlesOf(e).filter((x) => x.id !== a.id) : [];
   };
 
   const errorCount = Object.keys(feed.errors).length;
@@ -229,6 +216,10 @@ export function App() {
     if (s === 'globe') pickOnGlobe([]);
     setSheet(s);
   };
+  // Pages that exist in one layout only close when the window changes to the other, or when switched off.
+  useEffect(() => {
+    if (sheet === (wide ? 'outlet' : 'tstop') || (sheet === 'weather' && !settings.showWeather)) setSheet(null);
+  }, [wide, sheet, settings.showWeather]);
   const openSource = (id: string) => {
     go('feed');
     setChip(id);
@@ -310,7 +301,7 @@ export function App() {
       {view === 'globe' && <GlobePane byCountry={byCountry} picked={globePick} onPick={pickOnGlobe} onView={setGlobeView} onClose={() => setSheet(null)} />}
       {sheet === 'globe' && !wide && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
       {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
-      {sheet === 'tstop' && !wide && <TsTopSheet items={tsTop} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {sheet === 'outlet' && !wide && <OutletSheet key={outlet} id={outlet} items={visible.filter((a) => a.sourceId === outlet && !a.regional)} topics={offeredTopics} topicIds={topicIds} readIds={readIds} loading={feed.loading} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
       {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
       {sheet === 'rail' && <RailSheet onClose={() => setSheet(null)} />}
@@ -324,7 +315,7 @@ export function App() {
       <UpdateBanner />
       {wide && (
         <Sidebar
-          tab={tab} section={sheet} chip={chip} sourceIds={tabIds} region={settings.region} place={place} breakingNow={breakingNow} hasTsTop={tsTop.length > 0}
+          tab={tab} section={sheet} chip={chip} favoriteIds={favoriteIds} sourceIds={otherTabIds} showWeather={settings.showWeather} region={settings.region} place={place} breakingNow={breakingNow} hasTsTop={tsTop.length > 0}
           onTab={go} onSection={openSection} onSource={openSource}
         />
       )}
@@ -372,20 +363,22 @@ export function App() {
           <>
             {header('Top-News', ['globe', 'search', 'refresh'])}
             {status}
+            {!wide && tsEntries.length > 0 && <TsExpanded entries={tsEntries} readIds={readIds} onOpen={setOpen} />}
+            {!wide && <OutletButtons ids={favoriteIds} articles={visible} onOpen={(id) => { setOutlet(id); setSheet('outlet'); }} onChoose={() => go('settings')} />}
             {election && <ElectionBanner e={election} onOpen={() => openSection('election')} />}
-            {!wide && tsTop.length > 0 && <TsTopButton items={tsTop} onOpen={() => setSheet('tstop')} />}
-            {!wide && <WeatherCard place={place} onOpen={() => setSheet('weather')} />}
+            {!wide && settings.showWeather && <WeatherCard place={place} onOpen={() => setSheet('weather')} />}
             {!wide && <div class="tiles tiles-4">
               <SectionTile art="ukraine" accent="#2563eb" title="Ukraine" sub="Karte und Lage" onOpen={() => setSheet('ukraine')} />
               <SectionTile art="polls" accent="#7c3aed" title="Umfragen" sub="Bund und Länder" onOpen={() => setSheet('polls')} />
               <SectionTile art="energy" accent="#0d9488" title="Energie" sub={<EnergyLine />} onOpen={() => setSheet('energy')} />
               <SectionTile art="rail" accent="#d97706" title="Bahn" sub={<RailLine />} onOpen={() => setSheet('rail')} />
             </div>}
+            {!wide && tsEntries.length > 0 && <h2 class="section-title">Weitere Top-News</h2>}
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
             {topShown.length ? (
               stories(topShown)
-            ) : top.length ? (
-              <Empty title="Gerade nichts Wichtiges" text={`Für ${REGION_LABEL[area as Region]} gibt es gerade keine Top-Meldung.`} />
+            ) : topRest.length && area !== 'all' ? (
+              <Empty title="Gerade nichts Wichtiges" text={`Für ${REGION_LABEL[area]} gibt es gerade keine Top-Meldung.`} />
             ) : (
               loadingOrEmpty('Sobald Nachrichten geladen sind, stehen hier die wichtigsten.')
             )}
@@ -418,7 +411,7 @@ export function App() {
             </div>
             {status}
             {chip === 'tagesschau' && tsTop.length > 0 && (
-              <button class="ts-link glass" onClick={() => openSection('tstop')}>
+              <button class="ts-link glass" onClick={() => (wide ? openSection('tstop') : go('top'))}>
                 <span><strong>Top-Meldungen</strong> <span class="muted">der Tagesschau-Startseite</span></span><span class="chev" aria-hidden="true">›</span>
               </button>
             )}

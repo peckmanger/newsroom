@@ -104,7 +104,7 @@ export function Reader({ article, others = [], preview = false, onClose, onOpen 
           {others.length > 0 && (
             <section class="perspectives">
               <h2 class="group-title">{others.length === 1 ? 'Eine weitere Perspektive' : `${others.length} weitere Perspektiven`}</h2>
-              <p class="muted small">So berichten andere Redaktionen über dieselbe Geschichte.</p>
+              <p class="muted small">Weitere Berichte über dieselbe Geschichte.</p>
               {others.map((o) => (
                 <button key={o.id} class="perspective" onClick={() => onOpen?.(o)}>
                   <span class="meta">{sourceById(o.sourceId)?.name} · {timeAgo(o.date)}</span>

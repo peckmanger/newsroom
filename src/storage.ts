@@ -6,11 +6,15 @@ import type { Place } from './weather';
 
 // Everything personal lives in this browser's localStorage. Nothing leaves the device.
 
+export const MAX_FAVORITES = 3;
+
 export interface Settings {
   /** Sources mixed into the home feed. */
   homeSources: string[];
   /** Sources shown as tabs along the top, in this order. */
   tabSources: string[];
+  /** Up to MAX_FAVORITES outlets: first in the feed's source tabs, each with its own page. */
+  favorites: string[];
   theme: 'system' | 'light' | 'dark';
   textSize: 'm' | 'l' | 'xl';
   /** Address of the feed proxy (Cloudflare Worker). Optional. */
@@ -21,6 +25,8 @@ export interface Settings {
   mutedWords: string[];
   /** Bundesland for Tagesschau regional news (1 to 16), 0 for none. */
   region: number;
+  /** Weather card and forecast; off unless switched on. */
+  showWeather: boolean;
   /** Place for the weather; null means the capital of the chosen Bundesland (or Berlin). */
   weatherPlace: Place | null;
   /** Topic sections offered as filters in the feed. */
@@ -36,12 +42,14 @@ const defaults = (): Settings => {
   return {
     homeSources: on,
     tabSources: on.filter((id) => !SOURCES.find((x) => x.id === id)?.breaking),
+    favorites: [],
     theme: 'system',
     textSize: 'm',
     proxyUrl: import.meta.env.VITE_PROXY_URL ?? '',
     muteSport: false,
     mutedWords: [],
     region: 0,
+    showWeather: false,
     weatherPlace: null,
     languages: [...LANGUAGES],
     topics: ['politik', 'wirtschaft', 'tech', 'wissen', 'kultur', 'sport'],
