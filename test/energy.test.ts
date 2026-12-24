@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 // @ts-ignore plain JS build script
 import { installed, mix, renShare } from '../scripts/fetch-energy.mjs';
 
+import { shareAt } from '../src/components/Energy';
+
 const t0 = 1797800400; // a full hour
 const q = (n: number) => Array.from({ length: n }, (_, i) => t0 + i * 900);
 
@@ -15,15 +17,20 @@ describe('energy', () => {
         { name: 'Solar', data: [0, 0, 0, 0, 1000, 1000, 1000, 1000] },
         { name: 'Fossil brown coal / lignite', data: [5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000] },
         { name: 'Load', data: [60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000] },
-        { name: 'Renewable share of generation', data: [60, 61, 62, 63, null, null, null, null] }
+        { name: 'Renewable share of generation', data: [60, 61, 62, 63, null, null, null, null] },
+        { name: 'Renewable share of load', data: [104, 105, 106, 107.8, null, null, null, null] }
       ]
     });
     expect(m.t).toEqual([t0, t0 + 3600]);
     expect(m.groups.wind).toEqual([12, 12]);
     expect(m.groups.solar).toEqual([0, 1]);
     expect(m.groups.lignite).toEqual([5, 5]);
-    expect(m.share).toBe(63);
+    expect(m.share).toBe(107.8);
     expect(m.types).not.toContain('Load');
+  });
+  it('works out the share of generation, not of consumption', () => {
+    const groups = { wind: [47.7], solar: [0], hydro: [1.9], bio: [4.3], gas: [4.7], coal: [3.1], lignite: [4.2], other: [2.1] };
+    expect(Math.round(shareAt({ t: [t0], groups, share: 107.8 }, 0)!)).toBe(79);
   });
   it('drops hours with no readings yet', () => {
     const m = mix({ unix_seconds: q(8), production_types: [{ name: 'Solar', data: [1000, 1000, 1000, 1000, null, null, null, null] }] });

@@ -7,6 +7,7 @@ import { IconBack } from './Icons';
 /** feeds/energy.json, built by scripts/fetch-energy.mjs from Energy-Charts (Fraunhofer ISE, CC BY 4.0). */
 export interface Energy {
   at: number;
+  // mix.share and renShare are shares of consumption (load), so they can exceed 100 %.
   mix?: { t: number[]; groups: Record<string, (number | null)[]>; share: number | null };
   renShare?: [string, number][];
   installed?: { year: string; solar: number | null; windOn: number | null; windOff: number | null }[];
@@ -39,8 +40,8 @@ function latest(mix: NonNullable<Energy['mix']>) {
   return -1;
 }
 
-/** Share of renewables in the latest hour, from the mix (fallback when the API gives no share). */
-function shareAt(mix: NonNullable<Energy['mix']>, i: number) {
+/** Renewable share of generation in hour i, in percent (0 to 100). */
+export function shareAt(mix: NonNullable<Energy['mix']>, i: number) {
   let all = 0, green = 0;
   for (const [id] of SOURCES) { const v = mix.groups[id]?.[i] ?? 0; all += v; if (GREEN.has(id)) green += v; }
   return all ? (green / all) * 100 : null;
@@ -52,11 +53,11 @@ export function useEnergy() {
   return e;
 }
 
-/** One line for the Energie tile on Top-News: the renewable share right now. */
+/** One line for the Energie tile on Top-News: the renewable share of generation, as in the ring. */
 export function EnergyLine() {
   const e = useEnergy();
   const i = e?.mix ? latest(e.mix) : -1;
-  const share = e?.mix && i >= 0 ? (e.mix.share ?? shareAt(e.mix, i)) : null;
+  const share = e?.mix && i >= 0 ? shareAt(e.mix, i) : null;
   return <>{share != null ? `${num(share, 0)} % erneuerbar` : 'Strom und Ausbau'}</>;
 }
 
@@ -127,8 +128,9 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
   return `M${p(a0)}A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`;
 };
 
-/** Generation right now: a ring with the renewable share in the middle, and a labelled list. */
-function NowRing({ mix, i, share }: { mix: NonNullable<Energy['mix']>; i: number; share: number | null }) {
+/** Generation right now: a ring with the renewable share of generation in the middle, and a labelled list. */
+function NowRing({ mix, i }: { mix: NonNullable<Energy['mix']>; i: number }) {
+  const share = shareAt(mix, i);
   const rows = SOURCES.map(([id, name, c]) => ({ id, name, c, v: mix.groups[id]?.[i] ?? 0 })).filter((r) => r.v > 0.05);
   const total = rows.reduce((a, r) => a + r.v, 0) || 1;
   const gap = 0.03;
@@ -141,7 +143,7 @@ function NowRing({ mix, i, share }: { mix: NonNullable<Energy['mix']>; i: number
   });
   return (
     <div class="now-ring">
-      <svg viewBox="0 0 160 160" role="img" aria-label={rows.map((r) => `${r.name} ${num(r.v)} Gigawatt`).join(', ')}>
+      <svg viewBox="0 0 160 160" role="img" aria-label={`${share != null ? `${num(share, 0)} % der Erzeugung erneuerbar. ` : ''}${rows.map((r) => `${r.name} ${num(r.v)} Gigawatt`).join(', ')}`}>
         <circle cx="80" cy="80" r="62" class="ring-track" />
         {segs.map((r) => <path key={r.id} d={r.d} stroke={r.c} class="ring-seg" />)}
         {share != null && <text x="80" y="82" class="ring-big">{num(share, 0)} %</text>}
@@ -212,10 +214,12 @@ function ShareChart({ rows }: { rows: [string, number][] }) {
   const W = 340, H = 150, pad: [number, number, number, number] = [8, 8, 20, 30];
   const n = rows.length;
   const bw = (W - pad[1] - pad[3]) / n;
-  const y = (v: number) => H - pad[2] - ((H - pad[0] - pad[2]) * v) / 100;
+  // Share of consumption: a windy day can go above 100 %.
+  const ymax = Math.max(100, ...rows.map(([, v]) => v));
+  const y = (v: number) => H - pad[2] - ((H - pad[0] - pad[2]) * v) / ymax;
   const avg = rows.reduce((a, [, v]) => a + v, 0) / n;
   return (
-    <Scrub n={n} w={W} h={H} pad={[pad[0], pad[1] + bw / 2, pad[2], pad[3] + bw / 2]} label="Anteil erneuerbarer Energien an der Stromerzeugung, letzte 30 Tage" tip={(k) => <span><strong>{shortDate(rows[k][0])}</strong> · {num(rows[k][1], 1)} % erneuerbar</span>}>
+    <Scrub n={n} w={W} h={H} pad={[pad[0], pad[1] + bw / 2, pad[2], pad[3] + bw / 2]} label="Anteil erneuerbarer Energien am Stromverbrauch, letzte 30 Tage" tip={(k) => <span><strong>{shortDate(rows[k][0])}</strong> · {num(rows[k][1], 1)} % erneuerbar</span>}>
       {[0, 50, 100].map((v) => (
         <g key={v}>
           <line class="grid" x1={pad[3]} x2={W - pad[1]} y1={y(v)} y2={y(v)} />
@@ -335,7 +339,7 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
   const swipe = useSwipeBack(onClose);
   const e = useEnergy();
   const i = e?.mix ? latest(e.mix) : -1;
-  const share = e?.mix && i >= 0 ? (e.mix.share ?? shareAt(e.mix, i)) : null;
+  const load = e?.mix?.share ?? null;
   const avg30 = e?.renShare?.length ? e.renShare.reduce((a, [, v]) => a + v, 0) / e.renShare.length : null;
   const gasData = useFeed<Gas>('gas.json');
   const fuelData = useFeed<Fuel>('fuel.json');
@@ -350,8 +354,8 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
         <SectionHero kicker="Daten · Strom in Deutschland" title="Energie in Zahlen" sub="Woher unser Strom kommt und wie schnell Wind und Sonne wachsen." art="energy" accent="#0d9488">
           {e && (
             <div class="data-stats">
-              {share != null && <div class="data-stat"><b>{num(share, 0)} %</b><span>erneuerbar, jetzt</span></div>}
-              {avg30 != null && <div class="data-stat"><b>{num(avg30, 0)} %</b><span>erneuerbar, 30 Tage</span></div>}
+              {load != null && <div class="data-stat"><b>{num(load, 0)} %</b><span>des Verbrauchs erneuerbar, jetzt</span></div>}
+              {avg30 != null && <div class="data-stat"><b>{num(avg30, 0)} %</b><span>des Verbrauchs erneuerbar, 30&nbsp;Tage</span></div>}
               {solarNow != null && <div class="data-stat"><b>{num(solarNow, 0)}</b><span>GW Solar installiert</span></div>}
             </div>
           )}
@@ -362,8 +366,8 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
           {e?.mix && i >= 0 && (
             <section class="wx-panel glass data-panel">
               <PanelHead art="grid" title="Woher der Strom gerade kommt" />
-              <NowRing mix={e.mix} i={i} share={share} />
-              <p class="muted small">Öffentliche Nettostromerzeugung, Stunde ab {hour(e.mix.t[i])} Uhr.</p>
+              <NowRing mix={e.mix} i={i} />
+              <p class="muted small">Öffentliche Nettostromerzeugung, Stunde ab {hour(e.mix.t[i])} Uhr.{load != null && load > 100 && ` Gemessen am Verbrauch sind es ${num(load, 0)} %: Erneuerbare liefern gerade mehr Strom, als Deutschland verbraucht.`}</p>
             </section>
           )}
           {e?.mix && e.mix.t.length > 1 && (
@@ -374,9 +378,9 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
           )}
           {e?.renShare && e.renShare.length > 1 && (
             <section class="wx-panel glass data-panel">
-              <PanelHead art="leaf" title="Anteil Erneuerbare" unit="Prozent, letzte 30 Tage" />
+              <PanelHead art="leaf" title="Anteil Erneuerbare" unit="Prozent des Verbrauchs, letzte 30 Tage" />
               <ShareChart rows={e.renShare} />
-              <p class="muted small">Tagesmittel des Anteils von Wind, Sonne, Wasser und Biomasse an der öffentlichen Nettostromerzeugung.</p>
+              <p class="muted small">Tagesmittel. Über 100 % heißt: Erneuerbare haben mehr Strom geliefert, als Deutschland verbraucht hat.</p>
             </section>
           )}
           {e?.installed && e.installed.length > 1 && (
