@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { cleanProxy } from '../feeds';
 import { SPORT_WORDS } from '../filter';
+import { InstallSteps } from './Install';
 import { isAndroid, isInstalled, isIOS, useInstall } from '../platform';
 import { BUNDESLAENDER, LANGUAGES, REGION_LABEL, SOURCES, type Region } from '../sources';
 import { TOPICS } from '../topics';
@@ -240,12 +241,11 @@ function InstallHelp() {
           <p class="muted small">Newsroom bekommt ein eigenes Symbol und öffnet sich ohne Browserleiste.</p>
           <div class="btn-row"><button class="btn" onClick={install}>Installieren</button></div>
         </>
-      ) : isAndroid ? (
-        <p class="muted small">In Chrome oben rechts auf die drei Punkte tippen, dann „Zum Startbildschirm hinzufügen“ und „Installieren“.</p>
-      ) : isIOS ? (
-        <p class="muted small">In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach die App immer vom Home-Bildschirm öffnen: Safari und die installierte App speichern Einstellungen getrennt.</p>
       ) : (
-        <p class="muted small">In Chrome oder Edge auf das Installieren-Symbol in der Adressleiste klicken. In Safari auf dem Mac: Ablage, dann „Zum Dock hinzufügen“.</p>
+        <>
+          <InstallSteps />
+          {isIOS && <p class="muted small">Öffne die App danach immer vom Home-Bildschirm: Safari und die installierte App speichern Einstellungen getrennt.</p>}
+        </>
       )}
     </section>
   );

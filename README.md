@@ -45,10 +45,17 @@ Without the secret the deploy stops, so readable copies are never published by a
 
 What the code protects: the feed copies and the search archive (`feeds/*.enc`, AES-256-GCM, key made from the code with PBKDF2). The app holds only a check value that opens nothing. What stays public: this repository, the app's own code, and the open data (polls, front line, energy, rail, symbol pictures). Keep the code to yourself: the Tagesschau and other terms allow private use, not publication.
 
+## First start
+
+On the very first visit in a browser the app shows an install page before it asks for the access code: a direct
+**Installieren** button where the browser offers one (Chrome, Edge), otherwise the steps for that device. Safari does not
+let a web page open its install dialog. The page does not come back after **Im Browser weiter**, in the installed app, or
+on devices that already hold a key. See `src/install.ts` and `src/components/Install.tsx`.
+
 ## Install on the iPhone
 
 1. Open the app address in Safari.
-2. Tap Share, then **Zum Home-Bildschirm**.
+2. Tap Share (on newer iOS versions inside the menu next to the address), then **Zum Home-Bildschirm** and **Hinzufügen**.
 3. Always open it from the Home Screen. Safari and the installed app keep separate settings.
 
 Use **Einstellungen › Daten › Exportieren** now and then as a backup. iOS can clear data of web apps that are not used for a while.

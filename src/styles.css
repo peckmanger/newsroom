@@ -343,6 +343,16 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .gate .text-input { text-align: center; font-size: 17px; }
 .gate-btn { justify-content: center; width: 100%; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .gate-btn:disabled { opacity: 0.6; }
+.gate.install { gap: 8px; padding: calc(env(safe-area-inset-top) + min(4vh, 40px)) 24px 16px; }
+.install .gate-icon { width: 60px; height: 60px; border-radius: 15px; }
+.install .gate-title { font-size: 24px; }
+.gate .muted { margin: 0; }
+.gate-skip { min-height: 44px; padding: 0 16px; color: var(--muted); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.steps { counter-reset: step; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.steps li { counter-increment: step; display: flex; gap: 12px; padding: 10px 0; font-size: 15px; line-height: 1.4; }
+.steps li + li { border-top: 1px solid var(--line); }
+.steps li::before { content: counter(step); display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 13px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 700; }
+.step-icon svg { width: 18px; height: 18px; vertical-align: -3px; }
 .perspectives .group-title { font-size: 13px; margin: 18px 0 2px; }
 
 /* Feed cards */
