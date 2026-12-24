@@ -53,12 +53,13 @@ export function mix(json) {
   let last = hours.length - 1;
   while (last >= 0 && GROUPS.every(([id]) => series[id][last] == null)) last--;
   const cut = (a) => a.slice(0, last + 1);
-  const share = types.find((x) => /renewable share of (generation|load)/i.test(x.name));
+  // Share of consumption (load), can exceed 100 %. The app works out the share of generation from the groups.
+  const share = types.find((x) => /renewable share of load/i.test(x.name));
   const shareNow = share ? [...(share.data ?? [])].reverse().find((v) => v != null) ?? null : null;
   return { t: cut(hours), groups: Object.fromEntries(GROUPS.map(([id]) => [id, cut(series[id])])), share: shareNow, types: [...seen] };
 }
 
-/** Last 30 days of the daily renewable share in percent. */
+/** Last 30 days of the daily renewable share of consumption (load) in percent. */
 export function renShare(json) {
   const days = json?.days ?? [];
   const data = json?.data ?? [];
