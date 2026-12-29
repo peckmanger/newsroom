@@ -248,6 +248,7 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .segments { display: flex; margin: 12px 12px 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 9%, var(--group)); position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 6; }
 .segments button { flex: 1 1 auto; min-height: 36px; padding: 0 12px; border-radius: 9px; font-size: 14px; font-weight: 600; letter-spacing: -0.005em; color: var(--muted); text-align: center; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; }
 .segments button.on { background: var(--seg-on, var(--story)); color: var(--ink); }
+@media (max-width: 374px) { .segments button { padding: 0 6px; font-size: 13px; } }
 
 /* Stories as cards: everything about one story sits in one box */
 .stack { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 8px; }
@@ -908,7 +909,16 @@ body:has(.tab-sport) { background: var(--group); }
 .sp-hero .section-hero-in { padding-bottom: 22px; }
 .sp-hero-kicker { font-size: 14px; font-weight: 600; opacity: 0.9; }
 .sp-hero-sub { display: flex; align-items: center; margin: 0; font-size: 15px; opacity: 0.95; }
-.sp-hero-icon svg { width: 84px; height: 84px; margin: -8px -4px -10px 0; stroke-width: 1.2; opacity: 0.55; }
+/* A scene per sport behind the title, fading into a dark tone of its own colour so the white text stays readable. */
+.sp-hero.has-art { display: flex; min-height: calc(env(safe-area-inset-top) + 310px); }
+.sp-hero.has-art .section-hero-in { flex: 1; padding-bottom: 18px; }
+.sp-hero-art { --shade: 8 56 84; position: absolute; inset: 0; pointer-events: none; }
+.sp-hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.sp-hero-art.art-basketball img { object-position: 50% 18%; }
+.sp-hero-art.art-football img, .sp-hero-art.art-handball img { object-position: 50% 62%; }
+.sp-hero .sp-hero-art .hill-view { height: 100%; }
+.sp-hero-art .hill-labels { display: none; }
+.sp-hero-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(var(--shade) / 0) 50%, rgb(var(--shade) / 0.62) 76%, rgb(var(--shade) / 0.9)); }
 .sp-page { max-width: 720px; margin: 0 auto; padding: 8px 0 24px; }
 .sp-page .sp-panel { margin: 0 12px 10px; padding: 14px 16px; overflow: hidden; background: var(--story); }
 .sp-panel-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
