@@ -124,7 +124,7 @@ Every push to `main` builds and deploys to GitHub Pages (`.github/workflows/depl
 The app is for private, non-commercial use. It shows what a link list needs and leaves the journalism with the outlets:
 
 - Headlines, the outlet's own short teaser (cut to 240 characters), time and a link to the original article. No full article text, photos or videos, with one exception: Tagesschau articles show their text, pictures and videos, loaded from the Tagesschau API on the device when opened and never copied.
-- Stories without a picture can show a symbol picture from Wikimedia Commons (public domain, CC0, CC BY or CC BY-SA), copied at build time and labelled with author, licence and links.
+- Stories without a picture can show a symbol picture from Wikimedia Commons (public domain, CC0, CC BY or CC BY-SA), copied at build time and labelled with author, licence and links. The catalogue is `scripts/data/symbols.json`, the matching is in `src/symbols.ts`. Sport stories use the app's own drawings. Lists mark such pictures as "Symbolbild"; author, licence and links are on the article page. Stories about violence, crime or accidents get none.
 - Outlet names appear as plain text. The app uses no outlet logos, brand colours or other branding, and its icon is its own.
 - The feed copies under `feeds/` hold only those fields for each item, with the outlet named as the source and a note that all rights stay with it.
 - The Tagesschau API is for private, non-commercial use and asks for at most 60 calls an hour; the app refreshes it at most every four minutes.
