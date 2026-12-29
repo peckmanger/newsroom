@@ -7,13 +7,13 @@ import { ConflictList, ConflictMapCard, ConflictSheet, ConflictsPane, ConflictsS
 import { countryPoints, GlobePane, GlobeSheet, NEWS_CREDIT, storiesByCountry } from './components/Globe';
 import { PollsSheet } from './components/Polls';
 import { EnergyLine, EnergySheet } from './components/Energy';
-import { SectionTile } from './components/Hero';
+import { SectionTile, WorldButton } from './components/Hero';
 import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { OutletButtons, OutletSheet } from './components/Outlet';
 import { TsExpanded, TsList } from './components/TsTop';
 import { SportHome, SportSheet, type SportPageId } from './components/Sport';
-import { IconBack, IconBall, IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
+import { IconBack, IconTrophy, IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
 import { Settings } from './components/Settings';
@@ -432,7 +432,8 @@ export function App() {
             {header('Top-News', ['globe', 'saved', 'search', 'refresh'])}
             {status}
             {!wide && tsEntries.length > 0 && <TsExpanded entries={tsEntries} readIds={readIds} onOpen={setOpen} />}
-            {!wide && <OutletButtons ids={favoriteIds} articles={visible} onOpen={(id) => { setOutlet(id); setSheet('outlet'); }} onChoose={() => go('settings')} />}
+            {!wide && <WorldButton onOpen={() => setSheet('globe')} />}
+            {!wide && <OutletButtons ids={favoriteIds} articles={visible} onOpen={(id) => { setOutlet(id); setSheet('outlet'); }} />}
             {election && <ElectionBanner e={election} onOpen={() => openSection('election')} />}
             {!wide && settings.showWeather && <WeatherCard place={place} onOpen={() => setSheet('weather')} />}
             {!wide && <div class="tiles tiles-4">
@@ -542,7 +543,7 @@ export function App() {
         <button class={tab === 'breaking' ? 'on' : ''} onClick={() => go('breaking')} aria-current={tab === 'breaking' ? 'page' : undefined}>
           <span class="icon-wrap"><IconBolt />{breakingNow && <span class="tab-dot" />}</span>Eilmeldungen
         </button>
-        <button class={tab === 'sport' ? 'on' : ''} onClick={() => go('sport')} aria-current={tab === 'sport' ? 'page' : undefined}><IconBall />Sport</button>
+        <button class={tab === 'sport' ? 'on' : ''} onClick={() => go('sport')} aria-current={tab === 'sport' ? 'page' : undefined}><IconTrophy />Sport</button>
         <button class={tab === 'settings' ? 'on' : ''} onClick={() => go('settings')} aria-current={tab === 'settings' ? 'page' : undefined}><IconSettings />Einstellungen</button>
       </nav>}
     </div>

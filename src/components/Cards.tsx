@@ -123,7 +123,7 @@ export function AlsoTags({ lead, related, readIds, onOpen }: { lead: Article; re
   );
 }
 
-/** Feed card: source and time on top, headline, two lines of teaser, other outlets as small tags. */
+/** Feed card: outlet and time in one line, headline and two lines of teaser, the picture beside them, other outlets as small tags. */
 export function FeedCard({ entry, readIds, onOpen, num, selected }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number; selected?: boolean }) {
   const { lead, related } = entry;
   const src = sourceById(lead.sourceId);
@@ -132,24 +132,23 @@ export function FeedCard({ entry, readIds, onOpen, num, selected }: { entry: Ent
   const pic = usePicture(lead);
   return (
     <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''} ${selected ? 'is-selected' : ''}`}>
-      <button class="fcard-main" aria-current={selected ? 'true' : undefined} onClick={() => onOpen(lead)}>
-        <div class="fcard-head">
-          <span class="fcard-avatar" aria-hidden="true">{initials(src?.name ?? lead.sourceId)}</span>
-          <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
-          {num ? <span class="fcard-rank">Top {num}</span> : null}
-          <span class="fcard-time">{timeAgo(lead.date)}</span>
-        </div>
-        {breaking && <div class="fcard-flag"><span class="live-dot" aria-hidden="true" />Eilmeldung</div>}
-        {lead.topline && <div class="fcard-topline">{lead.topline}</div>}
-        <div class={pic ? 'fcard-body has-pic' : 'fcard-body'}>
-          <div>
-            <div class="fcard-title">{lead.title}</div>
-            {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
+      <button class={`fcard-main ${pic ? 'has-pic' : ''}`} aria-current={selected ? 'true' : undefined} onClick={() => onOpen(lead)}>
+        <div class="fcard-top">
+          {breaking && <div class="fcard-flag"><span class="live-dot" aria-hidden="true" />Eilmeldung</div>}
+          <div class="fcard-head">
+            <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
+            <span class="fcard-time">{timeAgo(lead.date)}</span>
+            {src?.paywall && <span class="fcard-paid" title="Teilweise kostenpflichtig">Abo möglich</span>}
+            {num ? <span class="fcard-rank">Top {num}</span> : null}
           </div>
-          {pic && <img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />}
         </div>
+        <div>
+          {lead.topline && <div class="fcard-topline">{lead.topline}</div>}
+          <div class="fcard-title">{lead.title}</div>
+          {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
+        </div>
+        {pic && <img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />}
         {pic && <div class="fcard-credit">{pic.credit}</div>}
-        {src?.paywall && <span class="lock">Abo möglich</span>}
       </button>
       <AlsoTags lead={lead} related={related} readIds={readIds} onOpen={onOpen} />
     </article>

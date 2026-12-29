@@ -8,15 +8,9 @@ import { initials } from './Cards';
 import { EntryList } from './EntryList';
 import { IconBack } from './Icons';
 
-/** Top-News: one button per favourite outlet, or a way to choose them. */
-export function OutletButtons({ ids, articles, onOpen, onChoose }: { ids: string[]; articles: Article[]; onOpen: (id: string) => void; onChoose: () => void }) {
-  if (!ids.length) {
-    return (
-      <button class="ts-link glass" onClick={onChoose}>
-        <span><strong>Lieblingsquellen wählen</strong> <span class="muted block small">Bis zu drei, jede mit eigener Seite</span></span><span class="chev" aria-hidden="true">›</span>
-      </button>
-    );
-  }
+/** Top-News: one button per favourite outlet; nothing while none is chosen (that is done in the settings). */
+export function OutletButtons({ ids, articles, onOpen }: { ids: string[]; articles: Article[]; onOpen: (id: string) => void }) {
+  if (!ids.length) return null;
   return (
     <nav class="outlet-row" aria-label="Lieblingsquellen">
       {ids.map((id) => {
