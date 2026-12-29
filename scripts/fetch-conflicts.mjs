@@ -182,7 +182,7 @@ export function townsOf(lua, parties) {
     const party = contested ? -1 : parties.findIndex((p) => p.colors.includes(color));
     const lat = Number(get('lat')), lon = Number(get('long'));
     if ((!contested && party < 0) || !lat || !lon) continue;
-    const label = get('label').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/<[^>]*>|'''?/g, '').trim();
+    const label = get('label').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').split(/<[^>]*>/).join('').replace(/'''?|[<>]/g, '').trim();
     out.push({ lon, lat, party, size: Number(get('marksize')) || 6, label: /^map-peak/.test(mark) ? '' : label });
   }
   return out;
