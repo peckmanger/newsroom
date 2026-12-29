@@ -1,14 +1,7 @@
-// Builds dist/feeds/gas.json (GIE AGSI+, gas storage) and dist/feeds/fuel.json (Tankerkönig, fuel prices).
-// Each part runs only when its free API key is set as a repository secret (AGSI_KEY, TANKERKOENIG_KEY).
-// AGSI+ data: GIE, free use with attribution. Tankerkönig data: CC BY 4.0, from the Markttransparenzstelle für Kraftstoffe (MTS-K).
+// Builds dist/feeds/fuel.json (Tankerkönig, fuel prices).
+// Runs only when the free API key is set as the repository secret TANKERKOENIG_KEY.
+// Tankerkönig data: CC BY 4.0, from the Markttransparenzstelle für Kraftstoffe (MTS-K).
 import { mkdirSync, writeFileSync } from 'node:fs';
-
-/** Last 60 days of German storage filling, oldest first. */
-export function gas(json) {
-  const rows = (json?.data ?? []).map((d) => ({ day: String(d.gasDayStart), full: Number(d.full), twh: Number(d.gasInStorage), trend: Number(d.trend) }));
-  if (!rows.length) throw new Error(`AGSI: unexpected shape (${Object.keys(json ?? {}).join(',')})`);
-  return rows.filter((r) => Number.isFinite(r.full)).sort((a, b) => a.day.localeCompare(b.day)).slice(-60);
-}
 
 /** Mean, min and max of open stations per fuel type, rounded to tenth of a cent. */
 export function fuel(stations) {
@@ -32,16 +25,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const gh = !!process.env.GITHUB_ACTIONS;
   const note = (kind, title, msg) => { console.log(`${title}: ${msg}`); if (gh) console.log(`::${kind} title=${title}::${msg}`); };
   const UA = { 'User-Agent': 'NewsroomReader/1.0 (personal news reader)' };
-
-  if (process.env.AGSI_KEY) {
-    try {
-      const res = await fetch('https://agsi.gie.eu/api?country=de&size=60', { headers: { ...UA, 'x-key': process.env.AGSI_KEY }, signal: AbortSignal.timeout(30_000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rows = gas(await res.json());
-      writeFileSync(`${out}/gas.json`, JSON.stringify({ at: Date.now(), source: 'GIE AGSI+', rows }));
-      note('notice', 'Gas storage', `${rows.length} days, latest ${rows.at(-1)?.day} ${rows.at(-1)?.full} %`);
-    } catch (e) { note('warning', 'Gas storage', e instanceof Error ? e.message : String(e)); }
-  } else console.log('gas: no AGSI_KEY, skipped');
 
   if (process.env.TANKERKOENIG_KEY) {
     try {

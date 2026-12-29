@@ -1,72 +1,133 @@
 // Builds dist/feeds/energy.json from the Energy-Charts API of Fraunhofer ISE (https://api.energy-charts.info).
 // The API data is published under CC BY 4.0; the app credits "Energy-Charts, Fraunhofer ISE".
 // The API allows few requests per minute, so calls are spaced and slow-moving data is reused for 6 hours.
+//
+// What the numbers mean: where the electricity USED in Germany came from, hour by hour.
+//   supply      = generation in Germany + net imports
+//   consumption = supply - net exports - electricity stored by pumped hydro
+// Exports and pumping are taken out of every source alike (nobody can tell which power plant fed which cable), so
+// each source has the same share of consumption as of supply. The parts always add up to 100 %, never more.
+// "Renewable share of load", the usual headline figure, divides all renewable generation by consumption instead and
+// goes above 100 % on windy days although gas and coal plants are still running. It is not used here.
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const API = 'https://api.energy-charts.info';
 const HOUR = 3600;
+const DAYS = 30;
+/** Shape of energy.json; data saved by an earlier shape is not reused. */
+export const VERSION = 2;
 
-/** Our groups for the generation mix (names as the API spells them, lower case, matched by prefix). */
+/** Our groups (names as the API spells them, lower case, matched by prefix). Anything unknown counts as "other". */
 export const GROUPS = [
-  ['wind', 'Wind', ['wind onshore', 'wind offshore']],
-  ['solar', 'Solar', ['solar']],
-  ['bio', 'Biomasse', ['biomass']],
-  ['hydro', 'Wasser', ['hydro run-of-river', 'hydro water reservoir', 'hydro pumped storage']],
-  ['lignite', 'Braunkohle', ['fossil brown coal']],
-  ['coal', 'Steinkohle', ['fossil hard coal']],
-  ['gas', 'Erdgas', ['fossil gas']],
-  ['other', 'Sonstige', ['fossil oil', 'fossil coal-derived gas', 'nuclear', 'others', 'waste', 'geothermal']]
+  ['wind', ['wind onshore', 'wind offshore']],
+  ['solar', ['solar']],
+  ['hydro', ['hydro run-of-river', 'hydro water reservoir']],
+  ['bio', ['biomass', 'geothermal']],
+  ['gas', ['fossil gas']],
+  ['coal', ['fossil hard coal']],
+  ['lignite', ['fossil brown coal']],
+  ['oil', ['fossil oil', 'fossil coal-derived gas']],
+  // Power stored earlier: it came from the grid's mix at that time, so it is not counted as renewable.
+  ['storage', ['hydro pumped storage', 'battery']],
+  ['other', ['nuclear', 'others', 'waste']],
+  ['import', []]
 ];
-const SKIP = /load|share|trading|consumption|import|export/i;
+const IDS = GROUPS.map(([id]) => id);
+const GREEN = ['wind', 'solar', 'hydro', 'bio'];
+const FOSSIL = ['gas', 'coal', 'lignite', 'oil'];
+const TRADE = /cross.?border/i;
+const STORING = /consumption|charging/i;
+const SKIP = /load|share/i;
 
 const groupOf = (name) => {
   const n = String(name).toLowerCase();
-  if (SKIP.test(n)) return null;
-  return GROUPS.find(([, , names]) => names.some((x) => n.startsWith(x)))?.[0] ?? 'other';
+  return GROUPS.find(([, names]) => names.some((x) => n.startsWith(x)))?.[0] ?? 'other';
 };
 
-/** Hourly means per group from the 15-minute public_power series (MW → GW, one decimal). */
-export function mix(json) {
+const berlinDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const dayOf = (s) => berlinDay.format(new Date(s * 1000));
+const r1 = (v) => Math.round(v * 10) / 10;
+const sum = (o, ids) => ids.reduce((a, id) => a + o[id], 0);
+
+/**
+ * One entry per hour with complete data: GW per origin (adding up to consumption), and what left the pool.
+ * An hour in which a source that normally matters has no reading is left out: without it the shares would be wrong.
+ */
+export function supply(json) {
   const t = json?.unix_seconds ?? [];
-  const types = json?.production_types ?? [];
+  const types = (json?.production_types ?? []).filter((x) => !SKIP.test(x.name));
   if (!t.length || !types.length) throw new Error(`public_power: unexpected shape (${Object.keys(json ?? {}).join(',')})`);
-  const hours = [...new Set(t.map((s) => Math.floor(s / HOUR) * HOUR))];
+  if (!types.some((x) => TRADE.test(x.name))) throw new Error('public_power: no cross-border trade in the data');
+  const hours = [...new Set(t.map((s) => Math.floor(s / HOUR) * HOUR))].sort((a, b) => a - b);
   const idx = new Map(hours.map((h, i) => [h, i]));
-  // Sum of each type's hourly mean, per group, in GW.
-  const sums = Object.fromEntries(GROUPS.map(([id]) => [id, hours.map(() => null)]));
-  const seen = new Set();
-  for (const type of types) {
-    const g = groupOf(type.name);
-    if (!g) continue;
+  const means = types.map((type) => {
     const cells = hours.map(() => ({ s: 0, n: 0 }));
     (type.data ?? []).forEach((v, i) => {
       if (v == null || !Number.isFinite(v) || t[i] == null) return;
       const c = cells[idx.get(Math.floor(t[i] / HOUR) * HOUR)];
-      c.s += Math.max(0, v);
+      c.s += v;
       c.n++;
     });
-    if (cells.some((c) => c.n)) seen.add(type.name);
-    cells.forEach((c, h) => { if (c.n) sums[g][h] = (sums[g][h] ?? 0) + c.s / c.n; });
-  }
-  const series = Object.fromEntries(GROUPS.map(([id]) => [id, sums[id].map((v) => (v == null ? null : Math.round(v / 100) / 10))]));
-  // Drop trailing hours without any reading yet.
-  let last = hours.length - 1;
-  while (last >= 0 && GROUPS.every(([id]) => series[id][last] == null)) last--;
-  const cut = (a) => a.slice(0, last + 1);
-  // Share of consumption (load), can exceed 100 %. The app works out the share of generation from the groups.
-  const share = types.find((x) => /renewable share of load/i.test(x.name));
-  const shareNow = share ? [...(share.data ?? [])].reverse().find((v) => v != null) ?? null : null;
-  return { t: cut(hours), groups: Object.fromEntries(GROUPS.map(([id]) => [id, cut(series[id])])), share: shareNow, types: [...seen] };
+    return cells.map((c) => (c.n ? c.s / c.n / 1000 : null));
+  });
+  // Usual size of each type at each hour of the day (solar at night is not missed, solar at noon is).
+  const usual = means.map((row) => {
+    const by = Array.from({ length: 24 }, () => ({ s: 0, n: 0 }));
+    row.forEach((v, h) => { if (v != null) { const c = by[(hours[h] / HOUR) % 24]; c.s += Math.abs(v); c.n++; } });
+    return by.map((c) => (c.n ? c.s / c.n : null));
+  });
+  const reports = means.map((row) => row.some((v) => v != null));
+  const rows = [];
+  hours.forEach((at, h) => {
+    const use = Object.fromEntries(IDS.map((id) => [id, 0]));
+    let exported = 0, stored = 0;
+    for (let k = 0; k < types.length; k++) {
+      const { name } = types[k];
+      const v = means[k][h];
+      if (v == null) {
+        // No comparison for this hour of the day: only a type that never reports at all may be missing.
+        if (reports[k] && (usual[k][(at / HOUR) % 24] ?? Infinity) > 0.3) return;
+        continue;
+      }
+      if (TRADE.test(name)) { if (v > 0) use.import += v; else exported -= v; }
+      else if (STORING.test(name)) stored += Math.abs(v);
+      else use[groupOf(name)] += Math.max(0, v);
+    }
+    const pool = sum(use, IDS);
+    const used = pool - exported - stored;
+    if (!(used > 0)) return;
+    for (const id of IDS) use[id] *= used / pool;
+    rows.push({ at, use, used, exported, stored });
+  });
+  if (!rows.length) throw new Error('public_power: no hour with complete data');
+  return rows;
 }
 
-/** Last 30 days of the daily renewable share of consumption (load) in percent. */
-export function renShare(json) {
-  const days = json?.days ?? [];
-  const data = json?.data ?? [];
-  if (!days.length) throw new Error(`ren_share: unexpected shape (${Object.keys(json ?? {}).join(',')})`);
-  const iso = (d) => (/^\d{2}\.\d{2}\.\d{4}$/.test(d) ? `${d.slice(6)}-${d.slice(3, 5)}-${d.slice(0, 2)}` : String(d));
-  const rows = days.map((d, i) => [iso(d), data[i]]).filter(([, v]) => v != null && Number.isFinite(v));
-  return rows.slice(-30).map(([d, v]) => [d, Math.round(v * 10) / 10]);
+/** The latest unbroken run of hours, 24 at most, for the ring and the day chart. */
+export function mix(rows) {
+  let from = rows.length - 1;
+  while (from > 0 && rows.length - from < 24 && rows[from].at - rows[from - 1].at === HOUR) from--;
+  const cut = rows.slice(from);
+  return {
+    t: cut.map((r) => r.at),
+    groups: Object.fromEntries(IDS.map((id) => [id, cut.map((r) => Math.round(r.use[id] * 100) / 100)])),
+    exported: cut.map((r) => r1(r.exported))
+  };
+}
+
+const parts = (rows) => {
+  const all = rows.reduce((a, r) => a + r.used, 0);
+  const pct = (ids) => r1((rows.reduce((a, r) => a + sum(r.use, ids), 0) / all) * 100);
+  return [pct(GREEN), pct(FOSSIL)];
+};
+
+/** [day, renewable %, fossil %] of the electricity used per German calendar day; the rest is import, storage and other. */
+export function days(rows) {
+  const by = new Map();
+  for (const r of rows) by.set(dayOf(r.at), [...(by.get(dayOf(r.at)) ?? []), r]);
+  // Nearly complete days only (a day has 23 hours when the clocks go forward).
+  const full = [...by].filter(([, list]) => list.length >= 22).slice(-DAYS);
+  return { days: full.map(([d, list]) => [d, ...parts(list)]), total: full.length ? parts(full.flatMap(([, list]) => list)) : null };
 }
 
 /** Installed solar and wind capacity per year in GW. */
@@ -77,14 +138,24 @@ export function installed(json) {
   const pick = (re) => types.find((x) => re.test(x.name))?.data ?? [];
   const solar = pick(/^solar/i), on = pick(/wind onshore/i), off = pick(/wind offshore/i);
   const rows = time.map((y, i) => ({ year: String(y), solar: solar[i] ?? null, windOn: on[i] ?? null, windOff: off[i] ?? null })).filter((r) => r.solar != null || r.windOn != null);
-  return rows.slice(-15).map((r) => ({ ...r, solar: r.solar && Math.round(r.solar * 10) / 10, windOn: r.windOn && Math.round(r.windOn * 10) / 10, windOff: r.windOff && Math.round(r.windOff * 10) / 10 }));
+  return rows.slice(-15).map((r) => ({ ...r, solar: r.solar && r1(r.solar), windOn: r.windOn && r1(r.windOn), windOff: r.windOff && r1(r.windOff) }));
+}
+
+/** Mean of (consumption worked out here) - (load as published), in GW: near 0 when signs and types are read correctly. */
+export function loadGap(json, rows) {
+  const load = json.production_types.find((x) => /^load/i.test(x.name))?.data;
+  if (!load) return null;
+  const by = new Map();
+  json.unix_seconds.forEach((s, i) => { if (load[i] != null) { const h = Math.floor(s / HOUR) * HOUR; by.set(h, [...(by.get(h) ?? []), load[i] / 1000]); } });
+  const d = rows.filter((r) => by.has(r.at)).map((r) => r.used - by.get(r.at).reduce((a, b) => a + b, 0) / by.get(r.at).length);
+  return d.length ? r1(d.reduce((a, b) => a + b, 0) / d.length) : null;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let calls = 0;
 async function get(path) {
   if (calls++) await sleep(31_000);
-  const res = await fetch(API + path, { signal: AbortSignal.timeout(40_000), headers: { 'User-Agent': 'NewsroomReader/1.0 (personal news reader)' } });
+  const res = await fetch(API + path, { signal: AbortSignal.timeout(60_000), headers: { 'User-Agent': 'NewsroomReader/1.0 (personal news reader)' } });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return res.json();
 }
@@ -98,25 +169,29 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.env.ENERGY_FROM) {
     try { const r = await fetch(process.env.ENERGY_FROM, { signal: AbortSignal.timeout(15_000) }); if (r.ok) prev = await r.json(); } catch {}
   }
+  const same = prev?.v === VERSION ? prev : null;
   const now = Date.now();
-  const fresh = prev && now - (prev.slowAt ?? 0) < 6 * HOUR * 1000;
-  const result = { at: now, source: 'Energy-Charts, Fraunhofer ISE', license: 'CC BY 4.0', slowAt: fresh ? prev.slowAt : now };
-  try { result.mix = mix(await get('/public_power?country=de')); } catch (e) { warn('Energy mix', e); result.mix = prev?.mix; }
-  if (fresh) {
-    result.renShare = prev.renShare;
-    result.installed = prev.installed;
-  } else {
-    const year = new Date().getUTCFullYear();
-    try {
-      let rows = renShare(await get(`/ren_share_daily_avg?country=de&year=${year}`));
-      if (rows.length < 30) rows = [...renShare(await get(`/ren_share_daily_avg?country=de&year=${year - 1}`)), ...rows].slice(-30);
-      result.renShare = rows;
-    } catch (e) { warn('Energy renewable share', e); result.renShare = prev?.renShare; }
+  const fresh = prev?.installed && now - (prev.slowAt ?? 0) < 6 * HOUR * 1000;
+  const result = { v: VERSION, at: now, source: 'Energy-Charts, Fraunhofer ISE', license: 'CC BY 4.0', slowAt: fresh ? prev.slowAt : now };
+  let gap = null;
+  try {
+    // A few days more than shown, as single days can be incomplete.
+    const json = await get(`/public_power?country=de&start=${dayOf(now / 1000 - (DAYS + 4) * 24 * HOUR)}&end=${dayOf(now / 1000)}`);
+    const rows = supply(json);
+    gap = loadGap(json, rows);
+    if (gap != null && Math.abs(gap) > 5) throw new Error(`consumption is ${gap} GW off the published load, not trusted`);
+    result.mix = mix(rows);
+    Object.assign(result, days(rows));
+    console.log(`types: ${json.production_types.map((x) => x.name).join(' / ')}`);
+  } catch (e) { warn('Energy supply', e); Object.assign(result, { mix: same?.mix, days: same?.days, total: same?.total }); }
+  if (fresh) result.installed = prev.installed;
+  else {
     try { result.installed = installed(await get('/installed_power?country=de&time_step=yearly')); } catch (e) { warn('Energy installed', e); result.installed = prev?.installed; }
   }
   writeFileSync(`${out}/energy.json`, JSON.stringify(result));
   const m = result.mix;
-  const msg = `mix ${m ? `${m.t.length} h, share ${m.share}, types ${m.types.join('/')}` : 'none'}; ren ${result.renShare?.length ?? 0} days; installed ${result.installed?.length ?? 0} years`;
+  const last = m ? IDS.map((id) => `${id} ${m.groups[id].at(-1)}`).join(', ') : '';
+  const msg = `mix ${m ? `${m.t.length} h to ${new Date(m.t.at(-1) * 1000).toISOString()} (${last}; exported ${m.exported.at(-1)})` : 'none'}; ${result.days?.length ?? 0} days to ${result.days?.at(-1)?.join(' ')}; total ${result.total}; gap to load ${gap} GW; installed ${result.installed?.length ?? 0} years`;
   console.log(`energy: ${msg}`);
   if (gh) console.log(`::notice title=Energy::${msg}`);
 }
