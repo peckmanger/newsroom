@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-ignore plain JS build script
-import { days, installed, loadGap, mix, supply } from '../scripts/fetch-energy.mjs';
+import { days, fromSmard, installed, loadGap, mix, supply } from '../scripts/fetch-energy.mjs';
 // @ts-ignore plain JS build script
 import { fuel } from '../scripts/fetch-fuel.mjs';
 import { pct, shareAt } from '../src/components/Energy';
@@ -70,6 +70,17 @@ describe('electricity used, by origin', () => {
     expect(pct(100)).toBe('100 %');
     expect(pct(0.3)).toBe('< 1 %');
     expect(pct(71.6)).toBe('72 %');
+  });
+  it('reads SMARD as the backup, working out net trade from the load', () => {
+    const at = [t0 * 1000, (t0 + 3600) * 1000];
+    const s = (a: number | null, b: number | null) => [[at[0], a], [at[1], b]];
+    const json = fromSmard({ 4067: s(60000, null), 4068: s(0, 0), 4071: s(10000, 9000), 1227: s(2000, 2000), 4070: s(0, 0), 4387: s(4000, 0), 410: s(50000, 50000) });
+    expect(json.production_types.at(-1).data).toEqual([-18000, null]);
+    const rows = supply(json);
+    expect(rows).toHaveLength(1); // the hour without wind is left out
+    expect(rows[0].used).toBeCloseTo(50);
+    expect(shareAt(mix(rows), 0)).toBeCloseTo((60 / 72) * 100, 0);
+    expect(() => fromSmard({ 4067: s(1, 1) })).toThrow(/SMARD/);
   });
   it('reads installed capacity', () => {
     const r = installed({ time: ['2024', '2025'], production_types: [type('Solar', [90.1, 107.44]), type('Wind onshore', [61, 64]), type('Wind offshore', [9, 9.5])] });

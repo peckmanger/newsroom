@@ -1,5 +1,6 @@
 // Builds dist/feeds/energy.json from the Energy-Charts API of Fraunhofer ISE (https://api.energy-charts.info).
 // The API data is published under CC BY 4.0; the app credits "Energy-Charts, Fraunhofer ISE".
+// When Energy-Charts fails, the mix comes from SMARD (Bundesnetzagentur, CC BY 4.0, credit "Bundesnetzagentur | SMARD.de").
 // The API allows few requests per minute, so calls are spaced and slow-moving data is reused for 6 hours.
 //
 // What the numbers mean: where the electricity USED in Germany came from, hour by hour.
@@ -151,13 +152,67 @@ export function loadGap(json, rows) {
   return d.length ? r1(d.reduce((a, b) => a + b, 0) / d.length) : null;
 }
 
+/** SMARD series and the Energy-Charts name each one is read as. */
+export const SMARD = [
+  [4067, 'Wind onshore'], [1225, 'Wind offshore'], [4068, 'Solar'], [1226, 'Hydro Run-of-River'], [4066, 'Biomass'],
+  [1228, 'Geothermal'], // "Sonstige Erneuerbare"
+  [4071, 'Fossil gas'], [4069, 'Fossil hard coal'], [1223, 'Fossil brown coal / lignite'],
+  [1227, 'Fossil oil'], // "Sonstige Konventionelle": oil, gases from coal and steel, waste; mostly fossil, so counted as such
+  [4070, 'Hydro pumped storage'], [4387, 'Hydro pumped storage consumption'], [410, 'Load']
+];
+
+/**
+ * SMARD's hourly series ({ id: [[ms, MW], ...] }) in the shape of Energy-Charts' public_power.
+ * SMARD has no single series for net trade. Its load is defined as generation + net imports - pumping, so trade
+ * follows from the rest, for hours in which every series has a value.
+ */
+export function fromSmard(series) {
+  const maps = SMARD.map(([id, name]) => ({ name, by: new Map((series[id] ?? []).filter(([, v]) => v != null)) })).filter((x) => x.by.size);
+  const by = (name) => maps.find((x) => x.name === name)?.by;
+  if (!by('Load') || !by('Hydro pumped storage consumption')) throw new Error('SMARD: no load or pumping in the data');
+  const t = [...new Set(maps.flatMap((x) => [...x.by.keys()]))].sort((a, b) => a - b);
+  const trade = t.map((ms) => {
+    if (maps.some((x) => !x.by.has(ms))) return null;
+    const made = maps.reduce((a, x) => (x.name === 'Load' || STORING.test(x.name) ? a : a + x.by.get(ms)), 0);
+    return by('Load').get(ms) + by('Hydro pumped storage consumption').get(ms) - made;
+  });
+  return {
+    unix_seconds: t.map((ms) => ms / 1000),
+    production_types: [...maps.map((x) => ({ name: x.name, data: t.map((ms) => x.by.get(ms) ?? null) })), { name: 'Cross border electricity trading', data: trade }]
+  };
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let calls = 0;
 async function get(path) {
   if (calls++) await sleep(31_000);
-  const res = await fetch(API + path, { signal: AbortSignal.timeout(60_000), headers: { 'User-Agent': 'NewsroomReader/1.0 (personal news reader)' } });
+  const res = await fetch(API + path, { signal: AbortSignal.timeout(40_000), headers: { 'User-Agent': 'NewsroomReader/1.0 (personal news reader)' } });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return res.json();
+}
+
+/** The weekly files of all series since `from` (ms), a few at a time. A missing file means no data for that week yet. */
+async function getSmard(from) {
+  const base = 'https://www.smard.de/app/chart_data';
+  const load = async (path) => {
+    const res = await fetch(`${base}/${path}`, { signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': 'NewsroomReader/1.0 (personal news reader)' } });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`SMARD ${path}: HTTP ${res.status}`);
+    return res.json();
+  };
+  const weeks = ((await load('410/DE/index_hour.json'))?.timestamps ?? []).filter((w) => w > from - 7 * 24 * HOUR * 1000);
+  if (!weeks.length) throw new Error('SMARD: no weeks listed');
+  const jobs = SMARD.flatMap(([id]) => weeks.map((w) => [id, w]));
+  const series = {};
+  const work = async () => {
+    for (let job; (job = jobs.shift());) {
+      const [id, w] = job;
+      const json = await load(`${id}/DE/${id}_DE_hour_${w}.json`);
+      (series[id] ??= []).push(...(json?.series ?? []).filter(([ms]) => ms >= from));
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+  return series;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -185,9 +240,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     gap = loadGap(json, rows);
     if (gap != null && gap > 5) throw new Error(`consumption is ${gap} GW off the published load, not trusted`);
     result.mix = mix(rows);
-    Object.assign(result, days(rows));
+    Object.assign(result, days(rows), { from: 'energy-charts' });
     console.log(`types: ${json.production_types.map((x) => x.name).join(' / ')}`);
-  } catch (e) { warn('Energy supply', e); Object.assign(result, { mix: same?.mix, days: same?.days, total: same?.total }); }
+  } catch (e) {
+    warn('Energy supply', e);
+    try {
+      const rows = supply(fromSmard(await getSmard(now - (DAYS + 4) * 24 * HOUR * 1000)));
+      Object.assign(result, { mix: mix(rows), from: 'smard' }, days(rows));
+    } catch (e2) {
+      warn('Energy supply, SMARD', e2);
+      Object.assign(result, { mix: same?.mix, days: same?.days, total: same?.total, from: same?.from });
+    }
+  }
   if (fresh) result.installed = prev.installed;
   else {
     try { result.installed = installed(await get('/installed_power?country=de&time_step=yearly')); } catch (e) { warn('Energy installed', e); result.installed = prev?.installed; }
@@ -195,7 +259,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   writeFileSync(`${out}/energy.json`, JSON.stringify(result));
   const m = result.mix;
   const last = m ? IDS.map((id) => `${id} ${m.groups[id].at(-1)}`).join(', ') : '';
-  const msg = `mix ${m ? `${m.t.length} h to ${new Date(m.t.at(-1) * 1000).toISOString()} (${last}; exported ${m.exported.at(-1)})` : 'none'}; ${result.days?.length ?? 0} days to ${result.days?.at(-1)?.join(' ')}; total ${result.total}; gap to load ${gap} GW; installed ${result.installed?.length ?? 0} years`;
+  const msg = `from ${result.from}; mix ${m ? `${m.t.length} h to ${new Date(m.t.at(-1) * 1000).toISOString()} (${last}; exported ${m.exported.at(-1)})` : 'none'}; ${result.days?.length ?? 0} days to ${result.days?.at(-1)?.join(' ')}; total ${result.total}; gap to load ${gap} GW; installed ${result.installed?.length ?? 0} years`;
   console.log(`energy: ${msg}`);
   if (gh) console.log(`::notice title=Energy::${msg}`);
 }
