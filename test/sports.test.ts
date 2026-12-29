@@ -149,7 +149,9 @@ describe('Sport tab', () => {
   });
   it('collects games and races of a day', () => {
     const d = data({ leagues: { bl1: { teams: {}, rounds: {}, games: [game('1', 1, '2026-12-29T18:00:00Z', 'a', 'b')] } }, winter: { ...data().winter, biathlon: [race('2026-12-29', 'Oslo', { t: '10:00' }), race('2026-12-30')] } });
-    expect(fixturesOn(d, '2026-12-29').map((f) => f.kind)).toEqual(['race', 'game']);
+    const kinds = (now: string) => fixturesOn(d, '2026-12-29', Date.parse(now)).map((f) => f.kind);
+    expect(kinds('2026-12-29T08:00:00Z')).toEqual(['race', 'game']);
+    expect(kinds('2026-12-29T18:30:00Z')).toEqual(['game', 'race']); // the running game goes first
   });
   it('asks again only for rounds with an open game', () => {
     const d = data({ leagues: { bl1: { teams: {}, rounds: {}, games: [game('1', 1, T, 'a', 'b', [1, 0]), game('2', 2, T, 'a', 'b'), game('3', 3, '2027-01-20T19:00:00Z', 'a', 'b')] } } });

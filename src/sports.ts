@@ -175,11 +175,11 @@ export function useSports(active: boolean): { data: SportsData | null | undefine
 
 /** Everything on a calendar day: games and races, running ones first. */
 export type Fixture = { kind: 'game'; league: string; game: Game; at: number } | { kind: 'race'; sport: Winter; race: Race; at: number };
-export function fixturesOn(data: SportsData, day: string): Fixture[] {
+export function fixturesOn(data: SportsData, day: string, now = Date.now()): Fixture[] {
   const out: Fixture[] = [];
   for (const l of LEAGUES) for (const game of data.leagues[l.id]?.games ?? []) { const at = Date.parse(game.t); if (isoDay(at) === day) out.push({ kind: 'game', league: l.id, game, at }); }
   for (const s of SPORTS) if (s.winter) for (const race of data.winter[s.winter] ?? []) if (race.d === day) out.push({ kind: 'race', sport: s.winter, race, at: startOf(race, s.winter) ?? Date.parse(`${race.d}T12:00:00`) });
-  const live = (f: Fixture) => f.kind === 'game' && isLive(f.game);
+  const live = (f: Fixture) => f.kind === 'game' && isLive(f.game, now);
   return out.sort((a, b) => Number(live(b)) - Number(live(a)) || a.at - b.at);
 }
 
