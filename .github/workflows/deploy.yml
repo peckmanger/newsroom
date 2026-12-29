@@ -71,10 +71,9 @@ jobs:
         run: node scripts/fetch-sports.mjs dist/feeds
         env:
           SPORTS_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/sports-cache.json
-      - name: Fetch gas storage and fuel prices (only with keys)
-        run: node scripts/fetch-gasfuel.mjs dist/feeds
+      - name: Fetch fuel prices (only with a key)
+        run: node scripts/fetch-fuel.mjs dist/feeds
         env:
-          AGSI_KEY: ${{ secrets.AGSI_KEY }}
           TANKERKOENIG_KEY: ${{ secrets.TANKERKOENIG_KEY }}
       - id: month
         run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
