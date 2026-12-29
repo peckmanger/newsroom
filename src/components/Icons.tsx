@@ -13,3 +13,7 @@ export const IconTrophy = () => <svg {...base}><path d="M7 3.5h10V9a5 5 0 0 1-10
 export const IconSearch = () => <svg {...base}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>;
 export const IconGlobe = () => <svg {...base}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5z" /></svg>;
 export const IconClose = () => <svg {...base}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+export const IconPin = () => <svg {...base}><path d="M12 21c4.5-5 6.5-8.3 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 12.7 7.5 16 12 21z" /><circle cx="12" cy="9.8" r="2.3" /></svg>;
+export const IconBars = () => <svg {...base}><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>;
+export const IconSun = () => <svg {...base}><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></svg>;
+export const IconTrain = () => <svg {...base}><rect x="6" y="3.5" width="12" height="13" rx="3" /><path d="M6 10.5h12M8 20.5l2-4M16 20.5l-2-4" /></svg>;

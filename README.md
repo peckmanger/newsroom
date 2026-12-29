@@ -34,6 +34,8 @@ Section pages open in the article column. Conflicts, the globe and the Tagesscha
 for their stories; the globe's list follows the chosen country or the part in sight. The search (⌘K / Ctrl K) opens in the list column. Below that width the phone
 layout is used. See `src/wide.ts`, `src/components/Sidebar.tsx` and the "Desktop" part of `src/styles.css`.
 
+The look is plain: grey page, white panels, one copper accent, and colour only where it means something (breaking news, parties, map markers, sports). The colours are the variables at the top of `src/styles.css`, for light and dark. The typeface is Libre Franklin (SIL Open Font License), served by the app itself through `@fontsource-variable/libre-franklin`.
+
 ## Access code
 
 The news copies are encrypted with an access code, and the app asks for it once per device.
