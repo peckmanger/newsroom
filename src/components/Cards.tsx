@@ -76,8 +76,7 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
     <article class={`story ${big ? 'big' : ''} ${breaking ? 'is-breaking' : ''}`}>
       <button class={`story-lead ${readIds.includes(lead.id) ? 'is-read' : ''}`} onClick={() => onOpen(lead)}>
         <div class={`eyebrow ${breaking ? 'is-breaking' : ''}`}>
-          {breaking && <span class="live-dot" aria-hidden="true" />}
-          {breaking ? 'EILMELDUNG · ' : ''}{meta(lead).toUpperCase()}
+          {breaking && <b>Eilmeldung</b>}{meta(lead)}
         </div>
         {lead.topline && <div class="story-topline">{lead.topline}</div>}
         <div class={pic ? 'fcard-body has-pic' : 'fcard-body'}>
@@ -123,18 +122,21 @@ export function AlsoTags({ lead, related, readIds, onOpen }: { lead: Article; re
   );
 }
 
-/** Feed card: outlet and time in one line, headline and two lines of teaser, the picture beside them, other outlets as small tags. */
-export function FeedCard({ entry, readIds, onOpen, num, selected }: { entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number; selected?: boolean }) {
+/**
+ * Feed card: outlet and time in one line, headline and two lines of teaser, the picture beside them, other outlets as links.
+ * `hero`: the first story of the feed; if it has a picture, that is shown large with the headline on it.
+ */
+export function FeedCard({ entry, readIds, onOpen, num, selected, hero }: { hero?: boolean; entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number; selected?: boolean }) {
   const { lead, related } = entry;
   const src = sourceById(lead.sourceId);
   const breaking = [lead, ...related].some((a) => a.breaking);
   const read = readIds.includes(lead.id);
   const pic = usePicture(lead);
   return (
-    <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''} ${selected ? 'is-selected' : ''}`}>
+    <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''} ${selected ? 'is-selected' : ''} ${hero && pic ? 'is-hero' : ''}`}>
       <button class={`fcard-main ${pic ? 'has-pic' : ''}`} aria-current={selected ? 'true' : undefined} onClick={() => onOpen(lead)}>
         <div class="fcard-top">
-          {breaking && <div class="fcard-flag"><span class="live-dot" aria-hidden="true" />Eilmeldung</div>}
+          {breaking && <div class="fcard-flag">Eilmeldung</div>}
           <div class="fcard-head">
             <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
             <span class="fcard-time">{timeAgo(lead.date)}</span>

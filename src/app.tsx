@@ -3,12 +3,12 @@ import { useBack } from './back';
 import { articlesOf, clusterArticles, outletCount, type Entry } from './cluster';
 import { StoryCard } from './components/Cards';
 import { EntryList } from './components/EntryList';
-import { ConflictList, ConflictMapCard, ConflictSheet, ConflictsPane, ConflictsSheet, CONFLICT_ACCENT, useShown } from './components/Conflicts';
+import { ConflictList, ConflictMapCard, ConflictSheet, ConflictsPane, ConflictsSheet, useShown } from './components/Conflicts';
 import { countryPoints, GlobePane, GlobeSheet, NEWS_CREDIT, storiesByCountry } from './components/Globe';
 import { PollsSheet } from './components/Polls';
-import { EnergyLine, EnergySheet } from './components/Energy';
-import { SectionTile, WorldButton } from './components/Hero';
-import { RailLine, RailSheet } from './components/Rail';
+import { EnergySheet } from './components/Energy';
+import { SectionBar, WorldButton } from './components/Hero';
+import { RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
 import { OutletButtons, OutletSheet } from './components/Outlet';
 import { TsExpanded, TsList } from './components/TsTop';
@@ -318,8 +318,8 @@ export function App() {
     return (
       <header class="top">
         <div>
-          <div class="date">{todayLabel()}</div>
           <h1 class="big-title">{title}</h1>
+          <div class="date">{todayLabel()}</div>
         </div>
         <div class="top-actions">
           {buttons.includes('globe') && <button class="round-btn glass-btn" onClick={() => setSheet('globe')} aria-label="Globus"><IconGlobe /></button>}
@@ -436,12 +436,7 @@ export function App() {
             {!wide && <OutletButtons ids={favoriteIds} articles={visible} onOpen={(id) => { setOutlet(id); setSheet('outlet'); }} />}
             {election && <ElectionBanner e={election} onOpen={() => openSection('election')} />}
             {!wide && settings.showWeather && <WeatherCard place={place} onOpen={() => setSheet('weather')} />}
-            {!wide && <div class="tiles tiles-4">
-              <SectionTile art="conflict" accent={CONFLICT_ACCENT} title="Konflikte &amp; Kriege" onOpen={() => setSheet('conflicts')} />
-              <SectionTile art="polls" accent="#7c3aed" title="Umfragen" sub="Bund und Länder" onOpen={() => setSheet('polls')} />
-              <SectionTile art="energy" accent="#0d9488" title="Energie" sub={<EnergyLine />} onOpen={() => setSheet('energy')} />
-              <SectionTile art="rail" accent="#d97706" title="Bahn" sub={<RailLine />} onOpen={() => setSheet('rail')} />
-            </div>}
+            {!wide && <SectionBar onOpen={setSheet} />}
             {!wide && tsEntries.length > 0 && <h2 class="section-title">Weitere Top-News</h2>}
             <Segments label="Region" value={area} onChange={setArea} options={[['all', 'Alle'], ['de', REGION_LABEL.de], ['eu', REGION_LABEL.eu], ['world', REGION_LABEL.world]]} />
             {topShown.length ? (
@@ -484,7 +479,7 @@ export function App() {
                 <span><strong>Top-Meldungen</strong> <span class="muted">der Tagesschau-Startseite</span></span><span class="chev" aria-hidden="true">›</span>
               </button>
             )}
-            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={openFromList} ranks={tsRanks} selectedId={selectedId} /> : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
+            {home.length ? <EntryList entries={home} readIds={readIds} onOpen={openFromList} ranks={tsRanks} selectedId={selectedId} hero={!wide} /> : topic !== 'all' && visible.length ? <Empty title="Nichts zu diesem Thema" text="Probier ein anderes Thema oder eine andere Quelle." /> : loadingOrEmpty('Wähle Quellen in den Einstellungen oder prüfe die Verbindung.')}
           </>
         )}
 
