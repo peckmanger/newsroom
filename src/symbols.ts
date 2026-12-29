@@ -131,10 +131,8 @@ const THINGS: { id: string; re: RegExp; home?: boolean; german?: boolean }[] = [
   { id: 'bellevue', re: /bundespräsident\w*|schloss bellevue/, home: true, german: true },
   { id: 'verfassungsgericht', re: /bundesverfassungsgericht\w*|verfassungsgericht|verfassungsrichter\w*/, home: true, german: true },
   { id: 'bgh', re: /bgh|bundesgerichtshof/ },
-  { id: 'eugh', re: /eugh|europäische[rn]? gerichtshof|european court of justice/ },
   { id: 'icc', re: /istgh|internationale[rn]? strafgerichtshof|international criminal court/ },
   { id: 'ezb', re: /ezb(-\w+)?|europäische zentralbank|ecb|european central bank/ },
-  { id: 'bundesbank', re: /bundesbank\w*/ },
   { id: 'fed', re: /the fed|us-notenbank|federal reserve|fed-\w+/ },
   { id: 'bank-of-england', re: /bank of england/ },
   { id: 'weisses-haus', re: /weiße[sn]? haus(es)?|white house/ },
@@ -188,7 +186,6 @@ const THINGS: { id: string; re: RegExp; home?: boolean; german?: boolean }[] = [
   { id: 'semperoper', re: /semperoper/ },
   { id: 'museumsinsel', re: /museumsinsel|pergamonmuseum/ },
   { id: 'oktoberfest', re: /oktoberfest|wiesn/ },
-  { id: 'buchmesse', re: /frankfurter buchmesse|frankfurt book fair/ },
   { id: 'eu', re: /eu|eu-\w+|brüssel|brussels|europäische[rn]? (union|kommission)|european (union|commission)/ }
 ];
 /** A country gets the seat of its parliament or government, and only for stories about its politics. */
