@@ -46,6 +46,19 @@ jobs:
         run: node scripts/fetch-front.mjs dist/feeds
         env:
           FRONT_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/front.json
+      - id: week
+        run: echo "w=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .ucdp-cache
+          key: ucdp-${{ steps.week.outputs.w }}
+          restore-keys: ucdp-
+      - name: Build the conflict list (UCDP, headlines, Wikipedia)
+        run: node scripts/fetch-conflicts.mjs dist/feeds
+        env:
+          # Reads the headline archive written above. Only counts and dates are published.
+          ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
+          CONFLICTS_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds
       - name: Fetch energy data (Energy-Charts)
         run: node scripts/fetch-energy.mjs dist/feeds
         env:

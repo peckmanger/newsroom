@@ -1,5 +1,5 @@
 import type { Entry } from './cluster';
-import { sourceById, type Region } from './sources';
+import { sourceById, type Region } from './sources.ts';
 import type { Article } from './types';
 
 /**
@@ -59,6 +59,8 @@ export const COUNTRIES: Country[] = [
   c('by', 'Belarus', 53.7, 28, 'eu', 'belarus|weißrussland|lukaschenko|lukashenko|minsk'),
   c('md', 'Moldau', 47.4, 28.4, 'eu', 'moldau|moldova|moldawien'),
   c('ge', 'Georgien', 42.3, 43.4, 'eu', 'georgien|tiflis|tbilisi'),
+  c('am', 'Armenien', 40.2, 44.8, 'eu', 'armeni|eriwan|jerewan|yerevan'),
+  c('az', 'Aserbaidschan', 40.4, 47.8, 'eu', 'aserbaidschan|azerbaijan|baku\\b|bergkarabach|karabakh'),
   c('tr', 'Türkei', 39, 35.2, 'eu', 'türkei|turkey|türkiye|türkisch|turkish|erdoğan|erdogan|istanbul|ankara'),
   c('eu', 'EU', 50.8, 4.4, 'eu', 'eu\\b|eu-|europäische union|european union|von der leyen|europaparlament|european parliament|eu-kommission|european commission|nato'),
   // World
@@ -69,6 +71,7 @@ export const COUNTRIES: Country[] = [
   c('ar', 'Argentinien', -38.4, -63.6, 'world', 'argentin|milei|buenos aires'),
   c('ve', 'Venezuela', 6.4, -66.6, 'world', 'venezuela|caracas|maduro'),
   c('co', 'Kolumbien', 4.6, -74.3, 'world', 'kolumbien|colombia|kolumbian|colombian|bogotá'),
+  c('ec', 'Ecuador', -1.4, -78.4, 'world', 'ecuador|quito\\b'),
   c('cl', 'Chile', -35.7, -71.5, 'world', 'chile\\b|chilen'),
   c('pe', 'Peru', -9.2, -75, 'world', 'peru\\b|perua'),
   c('cu', 'Kuba', 21.5, -77.8, 'world', 'kuba|cuba|havanna|havana'),
@@ -80,7 +83,7 @@ export const COUNTRIES: Country[] = [
   c('iq', 'Irak', 33.2, 43.7, 'world', 'irak|iraq|bagdad|baghdad'),
   c('ir', 'Iran', 32.4, 53.7, 'world', 'iran|teheran|tehran'),
   c('sa', 'Saudi-Arabien', 23.9, 45.1, 'world', 'saudi'),
-  c('ye', 'Jemen', 15.6, 48.5, 'world', 'jemen|yemen|huthi|houthi'),
+  c('ye', 'Jemen', 15.6, 48.5, 'world', 'jemen|yemen|huthi|houthi|sanaa\\b'),
   c('ae', 'Emirate', 23.4, 53.8, 'world', 'emirate|emirates|dubai|abu dhabi'),
   c('qa', 'Katar', 25.4, 51.2, 'world', 'katar|qatar|doha'),
   c('jo', 'Jordanien', 30.6, 36.2, 'world', 'jordanien|jordan\\b'),
@@ -89,13 +92,22 @@ export const COUNTRIES: Country[] = [
   c('tn', 'Tunesien', 33.9, 9.5, 'world', 'tunesien|tunisia'),
   c('dz', 'Algerien', 28, 1.7, 'world', 'algerien|algeria'),
   c('ma', 'Marokko', 31.8, -7.1, 'world', 'marokko|morocco'),
-  c('sd', 'Sudan', 12.9, 30.2, 'world', 'sudan|khartum|khartoum|darfur'),
+  c('sd', 'Sudan', 12.9, 30.2, 'world', '(?<!south[ -])sudan|khartum|khartoum|darfur|rsf\\b'),
+  c('ss', 'Südsudan', 7.3, 30.3, 'world', 'südsudan|south[ -]sudan|juba\\b|salva kiir|machar\\b'),
+  c('er', 'Eritrea', 15.3, 38.9, 'world', 'eritrea|asmara'),
   c('et', 'Äthiopien', 9.1, 40.5, 'world', 'äthiopien|ethiopia|äthiop'),
   c('so', 'Somalia', 5.2, 46.2, 'world', 'somalia'),
   c('ke', 'Kenia', -0.02, 37.9, 'world', 'kenia|kenya|nairobi'),
   c('ng', 'Nigeria', 9.1, 8.7, 'world', 'nigeria'),
-  c('ml', 'Mali', 17.6, -4, 'world', 'mali\\b'),
+  c('ml', 'Mali', 17.6, -4, 'world', 'mali\\b|malisch|malian\\b|bamako'),
   c('ne', 'Niger', 17.6, 8.1, 'world', 'niger\\b'),
+  c('bf', 'Burkina Faso', 12.3, -1.6, 'world', 'burkina|ouagadougou'),
+  c('td', 'Tschad', 15.4, 18.7, 'world', 'tschad|chad\\b|n.?djamena'),
+  c('cm', 'Kamerun', 5.7, 12.7, 'world', 'kamerun|cameroon'),
+  c('cf', 'Zentralafrikanische Republik', 6.6, 20.9, 'world', 'zentralafrikan|central african|bangui\\b'),
+  c('rw', 'Ruanda', -1.9, 29.9, 'world', 'ruand|rwand|kigali'),
+  c('ug', 'Uganda', 1.3, 32.3, 'world', 'uganda'),
+  c('mz', 'Mosambik', -17.3, 35.5, 'world', 'mosambik|mozambi|cabo delgado'),
   c('cd', 'Kongo', -4, 21.8, 'world', 'kongo|congo|kinshasa|goma\\b'),
   c('za', 'Südafrika', -30.6, 22.9, 'world', 'südafrika|south africa|johannesburg|kapstadt|cape town'),
   c('cn', 'China', 35.9, 104.2, 'world', 'china|chines|peking|beijing|shanghai|xi jinping|hongkong|hong kong'),
@@ -103,12 +115,13 @@ export const COUNTRIES: Country[] = [
   c('jp', 'Japan', 36.2, 138.3, 'world', 'japan|tokio|tokyo'),
   c('kr', 'Südkorea', 35.9, 127.8, 'world', 'südkorea|south korea|seoul'),
   c('kp', 'Nordkorea', 40.3, 127.5, 'world', 'nordkorea|north korea|pjöngjang|pyongyang|kim jong'),
-  c('in', 'Indien', 20.6, 79, 'world', 'indien|india\\b|indian|indisch|modi\\b|neu-delhi|new delhi|mumbai'),
+  c('in', 'Indien', 20.6, 79, 'world', 'indien|india\\b|indian(?!apolis)|indisch|kaschmir|kashmir|modi\\b|neu-delhi|new delhi|mumbai'),
   c('pk', 'Pakistan', 30.4, 69.3, 'world', 'pakistan|islamabad'),
   c('af', 'Afghanistan', 33.9, 67.7, 'world', 'afghanistan|afghan|kabul|taliban'),
   c('bd', 'Bangladesch', 23.7, 90.4, 'world', 'bangladesch|bangladesh'),
   c('mm', 'Myanmar', 21.9, 95.9, 'world', 'myanmar|birma|burma'),
   c('th', 'Thailand', 15.9, 100.9, 'world', 'thailand|bangkok'),
+  c('kh', 'Kambodscha', 12.6, 104.9, 'world', 'kambodscha|cambodia|phnom penh'),
   c('vn', 'Vietnam', 14.1, 108.3, 'world', 'vietnam'),
   c('ph', 'Philippinen', 12.9, 121.8, 'world', 'philippinen|philippines|manila'),
   c('id', 'Indonesien', -0.8, 113.9, 'world', 'indonesien|indonesia|jakarta|bali\\b'),
@@ -118,13 +131,19 @@ export const COUNTRIES: Country[] = [
 
 export const countryById = (id: string) => COUNTRIES.find((x) => x.id === id);
 
-const textOf = (a: Article) => `${a.topline ?? ''} ${a.title} ${a.summary ?? ''}`;
+/** "US" in capitals is the country; the stems ignore case and would also find the word "us". */
+const spellUs = (t: string) => t.replace(/(?<![\p{L}\p{N}])US(?![\p{L}\p{N}])/gu, 'U.S.');
+
+const textOf = (a: Pick<Article, 'title' | 'topline' | 'summary'>) => spellUs(`${a.topline ?? ''} ${a.title} ${a.summary ?? ''}`);
 
 /** Countries an article mentions, in gazetteer order. */
-export function countriesOf(a: Article): string[] {
+export function countriesOf(a: Pick<Article, 'title' | 'topline' | 'summary'>): string[] {
   const t = textOf(a);
   return COUNTRIES.filter((x) => x.match.test(t)).map((x) => x.id);
 }
+
+/** Where in a headline a country is named first; far behind the end when it is not. */
+export const mentionedAt = (title: string, id: string) => countryById(id)?.match.exec(spellUs(title))?.index ?? 999;
 
 /** Where a story belongs: Germany, Europe or the rest of the world. */
 export function regionOf(e: Entry): Region {

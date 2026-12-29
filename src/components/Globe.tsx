@@ -7,7 +7,7 @@ import { timeAgo } from '../util';
 import { IconBack } from './Icons';
 
 type GeoLib = typeof import('d3-geo');
-interface Shapes { land: GeoJSON.Feature | GeoJSON.FeatureCollection; borders: GeoJSON.MultiLineString }
+interface Shapes { land: GeoJSON.Feature | GeoJSON.FeatureCollection; borders: GeoJSON.MultiLineString; countries: GeoJSON.Feature[] }
 
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_ZOOM = 6;
@@ -46,7 +46,8 @@ async function loadShapes(): Promise<{ geo: GeoLib; shapes: Shapes }> {
     geo,
     shapes: {
       land: topo.feature(t, t.objects.land) as any,
-      borders: topo.mesh(t, t.objects.countries, (a: unknown, b: unknown) => a !== b) as GeoJSON.MultiLineString
+      borders: topo.mesh(t, t.objects.countries, (a: unknown, b: unknown) => a !== b) as GeoJSON.MultiLineString,
+      countries: (topo.feature(t, t.objects.countries) as unknown as GeoJSON.FeatureCollection).features
     }
   };
 }
@@ -61,8 +62,20 @@ export function storiesByCountry(articles: Article[], now = Date.now()): [string
   return [...m.entries()].sort((a, b) => b[1].length - a[1].length);
 }
 
+/** A place to mark: `n` sets the size of its dot. */
+export interface GlobePoint { id: string; lon: number; lat: number; n: number; breaking: boolean; label: string }
+
+/** One dot for each country with stories. */
+export const countryPoints = (byCountry: [string, Article[]][]): GlobePoint[] =>
+  byCountry.map(([id, list]) => { const c = countryById(id)!; return { id, lon: c.lon, lat: c.lat, n: list.length, breaking: list.some((a) => a.breaking), label: c.name }; });
+
 interface GlobeProps {
-  byCountry: [string, Article[]][];
+  points: GlobePoint[];
+  label: string;
+  /** Marks conflicts: calmer dots, a number only where several share one, and these countries tinted (ISO numbers). */
+  areas?: string[];
+  /** Rotation at the start. */
+  start?: [number, number];
   width: number;
   height: number;
   /** Radius of the globe before zooming. */
@@ -76,9 +89,9 @@ interface GlobeProps {
 }
 
 /** The globe itself with its zoom buttons. It may be larger than its box; the box is the window onto it. */
-function Globe({ byCountry, width, height, radius, picked, onPick, onView }: GlobeProps) {
+export function Globe({ points: places, label, areas, start = [-10, -35], width, height, radius, picked, onPick, onView }: GlobeProps) {
   const [lib, setLib] = useState<{ geo: GeoLib; shapes: Shapes } | null>(null);
-  const [rot, setRot] = useState<[number, number]>([-10, -35]);
+  const [rot, setRot] = useState<[number, number]>(start);
   const [zoom, setZoom] = useState(1);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number; z: number } | null>(null);
@@ -124,7 +137,7 @@ function Globe({ byCountry, width, height, radius, picked, onPick, onView }: Glo
   };
 
   useEffect(() => {
-    const c = picked.length === 1 ? countryById(picked[0]) : undefined;
+    const c = picked.length === 1 ? places.find((p) => p.id === picked[0]) ?? countryById(picked[0]) : undefined;
     if (c) rotateTo(c.lon, c.lat);
     // Beside a list that follows the view, choosing nothing means the whole world.
     else if (onView && !picked.length) setZoom(1);
@@ -181,17 +194,16 @@ function Globe({ byCountry, width, height, radius, picked, onPick, onView }: Glo
     const projection = geo.geoOrthographic().scale(radius * zoom).translate([width / 2, height / 2]).rotate([rot[0], rot[1], 0]).clipAngle(90);
     const path = geo.geoPath(projection);
     const center: [number, number] = [-rot[0], -rot[1]];
-    const points = byCountry
-      .map(([id, list]) => {
-        const c = countryById(id)!;
+    const points = places
+      .map((c) => {
         if (geo.geoDistance([c.lon, c.lat], center) > Math.PI / 2 - 0.05) return null;
         const [x, y] = projection([c.lon, c.lat])!;
         if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return null;
-        return { id, x, y, lon: c.lon, lat: c.lat, n: list.length, breaking: list.some((a) => a.breaking) };
+        return { id: c.id, x, y, lon: c.lon, lat: c.lat, n: c.n, breaking: c.breaking };
       })
       .filter(Boolean) as Point[];
-    return { sphere: path({ type: 'Sphere' }) ?? '', land: path(lib.shapes.land as any) ?? '', borders: path(lib.shapes.borders) ?? '', dots: cluster(points, zoom, Math.max(1, Math.min(1.5, radius / 200))) };
-  }, [lib, rot, byCountry, width, height, radius, zoom]);
+    return { sphere: path({ type: 'Sphere' }) ?? '', land: path(lib.shapes.land as any) ?? '', borders: path(lib.shapes.borders) ?? '', areas: areas ? lib.shapes.countries.filter((f) => areas.includes(String(f.id))).map((f) => path(f as any) ?? '').join('') : '', dots: cluster(points, zoom, Math.max(1, Math.min(1.5, radius / 200))) };
+  }, [lib, rot, places, areas, width, height, radius, zoom]);
 
   const tapDot = (d: Dot) => {
     if (moved.current) return;
@@ -210,19 +222,20 @@ function Globe({ byCountry, width, height, radius, picked, onPick, onView }: Glo
 
   return (
     <>
-      <svg class="globe" width={width} height={height} viewBox={`0 0 ${width} ${height}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} role="img" aria-label="Globus mit Meldungen nach Land">
+      <svg class={`globe ${areas ? 'conflicts' : ''}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} role="img" aria-label={label}>
         {view ? (
           <>
             <path class="globe-sea" d={view.sphere} />
             <path class="globe-land" d={view.land} />
+            {view.areas && <path class="globe-area" d={view.areas} />}
             <path class="globe-borders" d={view.borders} />
             {view.dots.map((d) => (
               <g key={d.ids.join()} class={`globe-dot ${d.breaking ? 'is-breaking' : ''} ${d.ids.some((id) => picked.includes(id)) ? 'on' : ''}`} onClick={() => tapDot(d)}>
                 <circle cx={d.x} cy={d.y} r={d.r + 8} class="hit" />
                 <circle cx={d.x} cy={d.y} r={d.r} class="pulse" />
                 <circle cx={d.x} cy={d.y} r={d.r} />
-                {d.r >= 11 && <text x={d.x} y={d.y + 4} class="globe-n">{d.n}</text>}
-                {zoom >= 2 && d.ids.length === 1 && <text x={d.x} y={d.y + d.r + 12} class="globe-label">{countryById(d.ids[0])?.name}</text>}
+                {areas ? d.ids.length > 1 && <text x={d.x} y={d.y + 4} class="globe-n">{d.ids.length}</text> : d.r >= 11 && <text x={d.x} y={d.y + 4} class="globe-n">{d.n}</text>}
+                {zoom >= (areas ? 1.5 : 2) && d.ids.length === 1 && <text x={d.x} y={d.y + d.r + 12} class="globe-label">{places.find((p) => p.id === d.ids[0])?.label}</text>}
               </g>
             ))}
             <path class="globe-rim" d={view.sphere} />
@@ -239,10 +252,10 @@ function Globe({ byCountry, width, height, radius, picked, onPick, onView }: Glo
   );
 }
 
-const CREDIT = 'Karte: Natural Earth (gemeinfrei). Länder werden an Namen in den Schlagzeilen erkannt und können danebenliegen.';
+export const NEWS_CREDIT = 'Karte: Natural Earth (gemeinfrei). Länder werden an Namen in den Schlagzeilen erkannt und können danebenliegen.';
 
-/** Desktop: the globe fills the article column. The stories for it are in the list column. */
-export function GlobePane({ byCountry, picked, onPick, onView, onClose }: Pick<GlobeProps, 'byCountry' | 'picked' | 'onPick' | 'onView'> & { onClose: () => void }) {
+/** Desktop: the globe fills the article column. What belongs to it is in the list column. */
+export function GlobePane({ title, text, credit, onClose, ...globe }: Omit<GlobeProps, 'width' | 'height' | 'radius'> & { title: string; text: string; credit: string; onClose: () => void }) {
   const page = useSwipeBack(onClose);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -255,25 +268,26 @@ export function GlobePane({ byCountry, picked, onPick, onView, onClose }: Pick<G
     return () => o.disconnect();
   }, []);
   return (
-    <div class="reader globe-sheet globe-pane" aria-label="Globus" {...page}>
+    <div class="reader globe-sheet globe-pane" aria-label={title} {...page}>
       <div class="globe-stage" ref={box}>
-        {size && <Globe byCountry={byCountry} width={size.w} height={size.h} radius={Math.max(80, Math.min(size.w, size.h) / 2 - 48)} picked={picked} onPick={onPick} onView={onView} />}
+        {size && <Globe {...globe} width={size.w} height={size.h} radius={Math.max(80, Math.min(size.w, size.h) / 2 - 48)} />}
       </div>
       <div class="globe-intro">
-        <h1 class="globe-title">Weltlage</h1>
-        <p class="muted small">Ziehen dreht die Kugel, Scrollen zoomt. Ein Klick auf einen Punkt zeigt links die Meldungen von dort.</p>
+        <h1 class="globe-title">{title}</h1>
+        <p class="muted small">{text}</p>
       </div>
-      <p class="muted small globe-credit">{CREDIT}</p>
+      <p class="muted small globe-credit">{credit}</p>
     </div>
   );
 }
 
 /** Side view: where today's stories happen, as dots on a globe you can turn. */
-export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles: Article[]; onClose: () => void; onOpen: (a: Article) => void; onUkraine?: () => void }) {
+export function GlobeSheet({ articles, onClose, onOpen, onConflicts }: { articles: Article[]; onClose: () => void; onOpen: (a: Article) => void; onConflicts?: () => void }) {
   const swipe = useSwipeBack(onClose);
   const [picked, setPicked] = useState<string[]>([]);
   const size = Math.min(360, (typeof window !== 'undefined' ? window.innerWidth : 390) - 40);
   const byCountry = useMemo(() => storiesByCountry(articles), [articles]);
+  const points = useMemo(() => countryPoints(byCountry), [byCountry]);
   // A dot for several countries only zooms in here; the list below shows one country.
   const country = picked.length === 1 ? picked[0] : null;
   const list = country ? byCountry.find(([id]) => id === country)?.[1] ?? [] : [];
@@ -288,13 +302,13 @@ export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles:
           <h1 class="globe-title">Weltlage</h1>
           <p class="muted small">Wo die Meldungen der letzten 24 Stunden spielen. Dreh die Kugel mit dem Finger, zoome mit zwei Fingern. Große Punkte fassen nahe Länder zusammen; tippen zoomt hinein.</p>
           <div class="globe-wrap">
-            <Globe byCountry={byCountry} width={size} height={size} radius={size / 2 - 2} picked={picked} onPick={(ids) => setPicked(ids.length === 1 ? ids : [])} />
+            <Globe points={points} label="Globus mit Meldungen nach Land" width={size} height={size} radius={size / 2 - 2} picked={picked} onPick={(ids) => setPicked(ids.length === 1 ? ids : [])} />
           </div>
 
-          {onUkraine && (
-            <button class="tile glass ua-tile" onClick={onUkraine}>
-              <span class="tile-title">Krieg in der Ukraine</span>
-              <span class="muted small">Frontverlauf und Top-Meldungen</span>
+          {onConflicts && (
+            <button class="tile glass ua-tile" onClick={onConflicts}>
+              <span class="tile-title">Konflikte &amp; Kriege</span>
+              <span class="muted small">Übersicht und Karten</span>
             </button>
           )}
           {country ? (
@@ -322,7 +336,7 @@ export function GlobeSheet({ articles, onClose, onOpen, onUkraine }: { articles:
               ))}
             </section>
           )}
-          <p class="muted small credit">{CREDIT}</p>
+          <p class="muted small credit">{NEWS_CREDIT}</p>
         </div>
       </div>
     </div>

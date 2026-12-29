@@ -5,3 +5,4 @@ worker/.wrangler
 .env*
 !.env.example
 .symbol-cache/
+.ucdp-cache/

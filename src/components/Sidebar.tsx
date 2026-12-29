@@ -3,6 +3,7 @@ import { BUNDESLAENDER, sourceById } from '../sources';
 import { todayLabel } from '../util';
 import type { Place } from '../weather';
 import { initials } from './Cards';
+import { CONFLICT_ACCENT } from './Conflicts';
 import { EnergyLine } from './Energy';
 import { Illustration, type Art } from './Hero';
 import { IconBall, IconBolt, IconBookmark, IconFeed, IconGlobe, IconSearch, IconSettings, IconStar } from './Icons';
@@ -10,7 +11,7 @@ import { RailLine } from './Rail';
 import { WeatherLine } from './Weather';
 
 export type SidebarTab = 'top' | 'feed' | 'breaking' | 'sport' | 'saved' | 'settings';
-export type SidebarSection = 'search' | 'tstop' | 'ukraine' | 'polls' | 'energy' | 'rail' | 'weather' | 'globe';
+export type SidebarSection = 'search' | 'tstop' | 'conflicts' | 'polls' | 'energy' | 'rail' | 'weather' | 'globe';
 
 interface Props {
   tab: SidebarTab;
@@ -70,7 +71,7 @@ export function Sidebar({ tab, section, chip, favoriteIds, sourceIds, showWeathe
 
         <h2 class="side-head">Bereiche</h2>
         {hasTsTop && <Item on={section === 'tstop'} icon={<Art art="top" accent="#1d4ed8" />} label="Tagesschau-Top" onClick={() => onSection('tstop')} />}
-        <Item on={section === 'ukraine'} icon={<Art art="ukraine" accent="#2563eb" />} label="Ukraine" onClick={() => onSection('ukraine')} />
+        <Item on={section === 'conflicts' || section === 'conflict'} icon={<Art art="conflict" accent={CONFLICT_ACCENT} />} label="Konflikte &amp; Kriege" onClick={() => onSection('conflicts')} />
         <Item on={section === 'polls'} icon={<Art art="polls" accent="#7c3aed" />} label="Umfragen" onClick={() => onSection('polls')} />
         <Item on={section === 'energy'} icon={<Art art="energy" accent="#0d9488" />} label="Energie" extra={<EnergyLine />} onClick={() => onSection('energy')} />
         <Item on={section === 'rail'} icon={<Art art="rail" accent="#d97706" />} label="Bahn" extra={<RailLine />} onClick={() => onSection('rail')} />

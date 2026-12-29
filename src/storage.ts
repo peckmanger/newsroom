@@ -36,6 +36,8 @@ export interface Settings {
   languages: string[];
   /** Teams, leagues and nations picked in the Sport tab. */
   sportFavorites: Favorite[];
+  /** Conflicts left out of the "Konflikte & Kriege" section. */
+  hiddenConflicts: string[];
   /** Which set of default sources this person has seen (see SOURCES_VERSION). */
   sourcesVersion: number;
 }
@@ -57,6 +59,7 @@ const defaults = (): Settings => {
     languages: [...LANGUAGES],
     topics: ['politik', 'wirtschaft', 'tech', 'wissen', 'kultur', 'sport'],
     sportFavorites: [],
+    hiddenConflicts: [],
     sourcesVersion: SOURCES_VERSION
   };
 };

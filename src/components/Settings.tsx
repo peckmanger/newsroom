@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
+import { useConflicts } from '../conflicts';
 import { cleanProxy } from '../feeds';
 import { SPORT_WORDS } from '../filter';
+import { setHidden } from './Conflicts';
 import { InstallSteps } from './Install';
 import { isAndroid, isInstalled, isIOS, useInstall } from '../platform';
 import { BUNDESLAENDER, LANGUAGES, REGION_LABEL, SOURCES, type Region } from '../sources';
@@ -126,6 +128,8 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
         </details>
       </section>
 
+      <ConflictSettings hidden={s.hiddenConflicts} />
+
       <section class="card group">
         <h2 class="group-title">Regionales</h2>
         <label class="field">
@@ -226,6 +230,27 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
 
       <InstallHelp />
     </div>
+  );
+}
+
+/** Which conflicts appear on the globe and in the list. New ones are on until switched off. */
+function ConflictSettings({ hidden }: { hidden: string[] }) {
+  const { list } = useConflicts(true);
+  const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  return (
+    <section class="card group">
+      <h2 class="group-title">Konflikte &amp; Kriege</h2>
+      <p class="muted small">Ausgeblendete Konflikte fehlen auf dem Globus und in der Liste. Meldungen dazu bleiben im Feed.</p>
+      <details>
+        <summary class="small">{list.length - list.filter((c) => hidden.includes(c.id)).length} von {list.length} werden gezeigt</summary>
+        {sorted.map((c) => (
+          <label key={c.id} class="field">
+            <span>{c.name}</span>
+            <input type="checkbox" class="switch" checked={!hidden.includes(c.id)} onChange={(e) => setHidden(c.id, !(e.target as HTMLInputElement).checked)} />
+          </label>
+        ))}
+      </details>
+    </section>
   );
 }
 

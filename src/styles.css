@@ -386,7 +386,7 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .fcard-num { background: var(--ink) !important; color: var(--bg); font-size: 13px; }
 .pad-head { margin: 14px 20px -6px; }
 
-/* Sections: Ukraine, polls */
+/* Sections: maps of conflicts, polls */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 20px 2px; }
 .tile { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 18px; min-height: 64px; }
 .tile-title { font-size: 15px; font-weight: 700; }
@@ -762,7 +762,7 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .pane .perspectives > h2, .pane .perspectives > p { grid-column: 1 / -1; margin-bottom: 0; }
 .pane .perspective { padding: 12px 14px; border: 0; border-radius: 14px; background: var(--soft); }
 
-/* Ukraine list: the map card stays on top while the stories scroll */
+/* Conflict list: the map card stays on top while the stories scroll */
 .ua-pin { position: sticky; top: -14px; z-index: 5; padding: 14px 16px 8px; background: color-mix(in srgb, var(--group) 88%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
 .ua-pin + .stack { padding-top: 4px; }
 .ua-map-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.05); }
@@ -1032,16 +1032,6 @@ body:has(.tab-sport) { background: var(--group); }
 .sp-jump-track em { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--muted); }
 .j1 { background: #94a3b8; } .j2 { background: var(--accent-c); }
 
-.sp-course { margin: 4px -16px 0; }
-.sp-course svg { display: block; width: 100%; }
-.sp-course figcaption { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 0; }
-.sp-tracks { fill: none; stroke-width: 5.5; stroke-linecap: round; }
-.sp-tracks .under { stroke: rgba(8, 20, 40, 0.75); stroke-width: 11; stroke-linejoin: round; }
-.sp-range { fill: rgba(255, 255, 255, 0.28); stroke: #fff; stroke-width: 3; }
-.sp-map-label { fill: #fff; font-size: 28px; font-weight: 700; paint-order: stroke; stroke: rgba(8, 20, 40, 0.75); stroke-width: 7px; stroke-linejoin: round; }
-.sp-map-label.small { font-size: 24px; }
-.sp-height { display: grid; grid-template-columns: auto auto; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
-.sp-height i { grid-column: 1 / -1; height: 8px; margin-bottom: 4px; border-radius: 4px; }
 
 /* Sport on the desktop */
 .wide .sp-buttons { grid-template-columns: repeat(2, 1fr); }
@@ -1056,3 +1046,80 @@ body:has(.tab-sport) { background: var(--group); }
 @media (prefers-reduced-motion: reduce) { .sp-live { animation: none; } }
 @media (prefers-color-scheme: dark) { :root[data-theme='system'] .sp-page .sp-panel, :root[data-theme='system'] .sp-list:not(.flat) { box-shadow: none; } }
 :root[data-theme='dark'] .sp-page .sp-panel, :root[data-theme='dark'] .sp-list:not(.flat) { box-shadow: none; }
+
+/* Conflicts and wars: overview, map cut-outs, maps and figures */
+.globe-area { fill: #c2564a; fill-opacity: 0.55; }
+.globe.conflicts .globe-dot circle { fill: #ff8f78; }
+.globe.conflicts .globe-dot.is-breaking circle { fill: #ff4d5e; }
+.globe.conflicts .globe-dot:not(.is-breaking) .pulse { animation: none; opacity: 0; }
+.globe.conflicts .globe-n { fill: #3a0d06; }
+.cf-thumb { flex-shrink: 0; width: 56px; height: 56px; border-radius: 14px; background: color-mix(in srgb, #64748b 14%, var(--story)); }
+.cf-near { fill: color-mix(in srgb, #64748b 26%, var(--story)); stroke: color-mix(in srgb, #64748b 14%, var(--story)); stroke-width: 0.8; }
+.cf-core { fill: #a8443a; stroke: color-mix(in srgb, #64748b 14%, var(--story)); stroke-width: 0.8; stroke-linejoin: round; }
+.globe-sheet .cf-thumb { background: #0d2a52; }
+.globe-sheet .cf-near { fill: #2f5f8f; stroke: #0d2a52; }
+.globe-sheet .cf-core { fill: #e0705f; stroke: #0d2a52; }
+.cf-thumb.section-thumb { width: 92px; height: 92px; border-radius: 22px; }
+.cf-list { padding: 4px 16px 8px; }
+.reader-content .cf-list { padding: 0; }
+.cf-list .stack-head { margin: 18px 4px 8px; font-size: 13px; }
+.globe-sheet .stack-head { color: rgba(255, 255, 255, 0.7); }
+.cf-rows { border-radius: 20px; overflow: hidden; }
+.main .cf-rows { background: var(--story); }
+.cf-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 14px 8px 8px; line-height: 1.3; }
+.cf-row + .cf-row { border-top: 1px solid var(--line); }
+.globe-sheet .cf-row + .cf-row { border-top-color: rgba(255, 255, 255, 0.12); }
+.cf-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cf-row-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.cf-new { margin-left: 8px; padding: 2px 7px; border-radius: 8px; background: var(--breaking); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+:root .globe-sheet .cf-new { background: #c8102e; }
+.cf-row .chev { font-size: 20px; opacity: 0.45; }
+.cf-hidden { margin: 16px 4px 0; }
+.cf-hidden-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 15px; }
+.cf-note { margin: 16px 4px 0; }
+.cf-modes { display: flex; margin-bottom: 8px; }
+.cf-modes button { flex: 1; min-height: 36px; text-align: center; }
+.cf-map { border-radius: 12px; background: color-mix(in srgb, #3b82f6 9%, var(--story)); }
+.cf-land { fill: color-mix(in srgb, #64748b 9%, var(--story)); }
+.cf-map .cf-area { fill-opacity: 0.32; }
+.cf-area.p0, .cf-town.p0 { fill: var(--cf-0); }
+.cf-area.p1, .cf-town.p1 { fill: var(--cf-1); }
+.cf-area.p2, .cf-town.p2 { fill: var(--cf-2); }
+.cf-area.px, .cf-town.px { fill: var(--ink); }
+.cf-map .cf-area.px { fill-opacity: 0.25; }
+.cf-town { stroke: var(--story); stroke-width: 0.5; }
+:root { --cf-0: #257de0; --cf-1: #f47230; --cf-2: #00b894; }
+:root[data-theme='dark'] { --cf-0: #338ced; --cf-1: #e76624; --cf-2: #00a888; }
+@media (prefers-color-scheme: dark) { :root[data-theme='system'] { --cf-0: #338ced; --cf-1: #e76624; --cf-2: #00a888; } }
+.cf-sw.p0 { background: var(--cf-0); }
+.cf-sw.p1 { background: var(--cf-1); }
+.cf-sw.p2 { background: var(--cf-2); }
+.cf-sw.px { background: var(--ink); }
+.cf-sw.new { background: #c8102e; border-radius: 50%; }
+.cf-sw.old { background: rgba(200, 16, 46, 0.35); border-radius: 50%; }
+.cf-event { fill: #c8102e; fill-opacity: 0.2; stroke: #c8102e; stroke-opacity: 0.45; stroke-width: 0.6; cursor: pointer; }
+.cf-event.new { fill-opacity: 0.6; stroke-opacity: 0.9; }
+.cf-event.on { stroke: var(--ink); stroke-width: 1.6; stroke-opacity: 1; }
+.cf-readout { min-height: 1.4em; margin: 6px 0 0; font-weight: 600; }
+.cf-city { pointer-events: none; }
+.cf-city circle { fill: var(--ink); stroke: var(--story); stroke-width: 0.8; }
+.cf-city text { font-size: 9.5px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--story); stroke-opacity: 0.85; stroke-width: 2.5px; stroke-linejoin: round; }
+.cf-city.main text { font-size: 11px; font-weight: 750; }
+.cf-stats { margin: 0 0 12px; }
+.cf-month { margin: 0; line-height: 1.2; }
+.cf-month b { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cf-bars { display: flex; gap: 2px; margin-top: 8px; }
+.cf-bars button { flex: 1; min-width: 0; text-align: center; }
+.cf-bar-box { display: flex; align-items: flex-end; justify-content: center; height: 96px; border-bottom: 1px solid var(--line); }
+.cf-bar-box i { width: min(100%, 24px); border-radius: 4px 4px 0 0; background: #a8443a; opacity: 0.45; }
+.cf-bars .on i { opacity: 1; }
+.cf-bar-m { font-size: 11px; color: var(--muted); }
+.cf-bars .on .cf-bar-m { color: var(--ink); font-weight: 700; }
+.cf-table { list-style: none; margin: 0 0 6px; padding: 0; font-size: 15px; line-height: 1.35; }
+.cf-table li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.cf-table li:first-child { border-top: 0; }
+.cf-table li > span { min-width: 0; overflow-wrap: anywhere; }
+.cf-table b { font-variant-numeric: tabular-nums; }
+.cf-hide { margin: 4px 0 12px; }
+.wide .ua-map-card .cf-thumb { width: 52px; height: 52px; }
+.tiles-4 .section-tile > .tile-title:last-child { grid-row: 1 / 3; align-self: center; }
