@@ -23,6 +23,8 @@ export function wordMatcher(words: string[]): RegExp | null {
 const sportRe = wordMatcher(SPORT_WORDS)!;
 
 export function isSport(a: Article): boolean {
+  // Sportschau and the feeds of the Sport tab carry nothing else.
+  if (a.sourceId.startsWith('sport')) return true;
   if (a.categories?.some((c) => SPORT_SECTIONS.includes(c.toLowerCase()))) return true;
   if (/\/sport(s)?\//i.test(a.link)) return true;
   return sportRe.test(`${a.topline ?? ''} ${a.title}`);

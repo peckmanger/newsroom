@@ -12,7 +12,8 @@ import { ElectionBanner, ElectionSheet, pickElection } from './components/Electi
 import { ukraineEntries, UkraineMapCard, UkraineSheet } from './components/Ukraine';
 import { OutletButtons, OutletSheet } from './components/Outlet';
 import { TsExpanded, TsList } from './components/TsTop';
-import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
+import { SportHome, SportSheet, type SportPageId } from './components/Sport';
+import { IconBack, IconBall, IconBolt, IconBookmark, IconFeed, IconGlobe, IconRefresh, IconSearch, IconSettings, IconStar } from './components/Icons';
 import { Reader } from './components/Reader';
 import { SearchSheet } from './components/Search';
 import { Settings } from './components/Settings';
@@ -20,10 +21,12 @@ import { Sidebar } from './components/Sidebar';
 import { UpdateBanner } from './components/UpdateBanner';
 import { placeFor, WeatherCard, WeatherSheet } from './components/Weather';
 import { useFeeds } from './feeds';
-import { muteFilter } from './filter';
+import { isSport, muteFilter } from './filter';
 import { countryById, regionOf } from './geo';
 import { breakingSince, remember, useHistory } from './history';
 import { BUNDESLAENDER, REGION_LABEL, SOURCES, sourceById, type Region } from './sources';
+import { SPORT_FEEDS } from './sportfeeds';
+import { rankSports, sportNews, useSports } from './sports';
 import { useStatusBar } from './statusbar';
 import { MAX_FAVORITES, store, useStore } from './storage';
 import { tagesschauEntries, topEntries, without } from './top';
@@ -33,9 +36,11 @@ import { timeAgo, todayLabel } from './util';
 import { isWeatherReport } from './weather';
 import { InPane, useWide } from './wide';
 
-type Tab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
-const TABS: Tab[] = ['top', 'feed', 'breaking', 'saved', 'settings'];
-type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail' | 'outlet';
+type Tab = 'top' | 'feed' | 'breaking' | 'sport' | 'saved' | 'settings';
+const TABS: Tab[] = ['top', 'feed', 'breaking', 'sport', 'saved', 'settings'];
+const SPORT_FEED_IDS = SPORT_FEEDS.map((f) => f.id);
+const NO_IDS: string[] = [];
+type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail' | 'outlet' | 'sport';
 const HOUR = 60 * 60 * 1000;
 
 /** Each story as its own card, so it is clear which headlines belong together. */
@@ -79,6 +84,10 @@ export function App() {
   const [sheet, setSheet] = useState<Sheet>(null);
   /** The favourite whose own page is open (sheet 'outlet'). */
   const [outlet, setOutlet] = useState('');
+  /** The page of the Sport tab that is open (sheet 'sport'; on the desktop always one). */
+  const [sportPage, setSportPage] = useState<{ id: SportPageId; league?: string; team?: string } | null>(null);
+  /** The tab the saved articles were opened from. */
+  const [savedFrom, setSavedFrom] = useState<Tab>('top');
   const election = useMemo(() => pickElection(), []);
   const wide = useWide();
   /** Desktop globe: the chosen countries, and those in sight while it is zoomed in. */
@@ -94,6 +103,10 @@ export function App() {
   const tabIds = [...favoriteIds, ...otherTabIds];
   const allIds = useMemo(() => [...new Set([...homeIds, ...tabIds])], [homeIds.join(), tabIds.join()]);
   const feed = useFeeds(allIds, settings.proxyUrl, settings.region);
+  // The Sport tab has its own feeds and data, loaded when it is opened. The switch that hides sport does not apply there.
+  const inSport = tab === 'sport';
+  const sportFeed = useFeeds(inSport ? SPORT_FEED_IDS : NO_IDS, settings.proxyUrl, 0);
+  const { data: sports, checked: sportsChecked } = useSports(inSport);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -115,6 +128,12 @@ export function App() {
   // Tagesschau weather reports get their own section instead of filling the feed.
   const reports = useMemo(() => feed.articles.filter(isWeatherReport), [feed.articles]);
   const visible = useMemo(() => feed.articles.filter((a) => !muted(a) && !isWeatherReport(a)), [feed.articles, muted]);
+  const mutedByWord = useMemo(() => muteFilter(false, settings.mutedWords), [settings.mutedWords.join('|')]);
+  const sportItems = useMemo(() => {
+    if (!inSport) return [];
+    const ok = (a: Article) => !mutedByWord(a) && langOk(a.sourceId);
+    return sportNews(feed.articles.filter((a) => isSport(a) && !isWeatherReport(a) && ok(a)), sportFeed.articles.filter(ok));
+  }, [inSport, feed.articles, sportFeed.articles, mutedByWord, settings.languages.join()]);
   const place = placeFor(settings.region, settings.weatherPlace);
   const homeItems = useMemo(() => visible.filter((a) => homeIds.includes(a.sourceId)), [visible, homeIds.join()]);
   const clustered = useMemo(() => clusterArticles(homeItems), [homeItems]);
@@ -169,6 +188,7 @@ export function App() {
 
   /** The same story from other outlets, for the preview. */
   const othersFor = (a: Article): Article[] => {
+    if (inSport) return [];
     const e = everything.find((x) => x.lead.id === a.id || x.related.some((r) => r.id === a.id));
     return e ? articlesOf(e).filter((x) => x.id !== a.id) : [];
   };
@@ -176,6 +196,7 @@ export function App() {
   const errorCount = Object.keys(feed.errors).length;
 
   const go = (t: Tab) => {
+    if (t === 'saved' && tab !== 'saved') setSavedFrom(tab);
     setTab(t);
     setOpen(null);
     setSheet(null);
@@ -197,7 +218,7 @@ export function App() {
     return clusterArticles([...new Set(lists.flatMap(([, l]) => l))]).slice(0, 60);
   }, [byCountry, globeIds?.join()]);
   useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view, globeIds?.join()]);
-  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], settings: undefined, tstop: tsTop[0], ukraine: undefined, globe: undefined }[view];
+  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], sport: undefined, settings: undefined, tstop: tsTop[0], ukraine: undefined, globe: undefined }[view];
   // Until a story is chosen, the first one of the list is shown.
   const shown = open ?? (paneSheet ? null : first ?? null);
   const selectedId = wide && !paneSheet ? shown?.id : undefined;
@@ -220,6 +241,13 @@ export function App() {
   useEffect(() => {
     if (sheet === (wide ? 'outlet' : 'tstop') || (sheet === 'weather' && !settings.showWeather)) setSheet(null);
   }, [wide, sheet, settings.showWeather]);
+  /** The page beside the list on the desktop: the chosen one, else the sport that counts most now. */
+  const topSport = useMemo(() => (inSport && wide ? rankSports(sports, settings.sportFavorites)[0].sport.id : null), [inSport, wide, sports, settings.sportFavorites]);
+  const openSport = (id: SportPageId, league?: string, team?: string) => {
+    setOpen(null);
+    setSportPage({ id, league, team });
+    setSheet('sport');
+  };
   const openSource = (id: string) => {
     go('feed');
     setChip(id);
@@ -227,11 +255,13 @@ export function App() {
   };
   // Pages on top of the tab, for the back gesture. On the desktop an article beside its list covers nothing.
   const articleOnTop = !!open && (!wide || (!!paneSheet && !ukraineList));
+  const savedOnTop = tab === 'saved' && !wide ? 1 : 0;
   useBack(
-    (sheet ? 1 : 0) + (articleOnTop ? 1 : 0),
+    savedOnTop + (sheet ? 1 : 0) + (articleOnTop ? 1 : 0),
     (n) => {
       if (articleOnTop) setOpen(null);
-      if (n === 0) setSheet(null);
+      if (n <= savedOnTop) setSheet(null);
+      if (n < savedOnTop) go(savedFrom);
     },
     tab === 'top' ? location.pathname : `#${tab}`
   );
@@ -262,7 +292,7 @@ export function App() {
     </div>
   ) : null;
 
-  const header = (title: string, wanted: ('globe' | 'search' | 'refresh')[] = ['search', 'refresh']) => {
+  const header = (title: string, wanted: ('globe' | 'saved' | 'search' | 'refresh')[] = ['search', 'refresh']) => {
     // On the desktop, globe and search are in the sidebar.
     const buttons = wide ? wanted.filter((b) => b === 'refresh') : wanted;
     return (
@@ -273,9 +303,10 @@ export function App() {
         </div>
         <div class="top-actions">
           {buttons.includes('globe') && <button class="round-btn glass-btn" onClick={() => setSheet('globe')} aria-label="Globus"><IconGlobe /></button>}
+          {buttons.includes('saved') && <button class="round-btn glass-btn" onClick={() => go('saved')} aria-label="Gespeichert"><IconBookmark /></button>}
           {buttons.includes('search') && <button class="round-btn glass-btn" onClick={() => setSheet('search')} aria-label="Suchen"><IconSearch /></button>}
           {buttons.includes('refresh') && (
-            <button class={`round-btn glass-btn ${feed.loading ? 'spin' : ''}`} onClick={() => feed.refresh(true)} aria-label="Aktualisieren"><IconRefresh /></button>
+            <button class={`round-btn glass-btn ${feed.loading || (inSport && sportFeed.loading) ? 'spin' : ''}`} onClick={() => { feed.refresh(true); if (inSport) sportFeed.refresh(true); }} aria-label="Aktualisieren"><IconRefresh /></button>
           )}
         </div>
       </header>
@@ -305,6 +336,12 @@ export function App() {
       {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
       {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
       {sheet === 'rail' && <RailSheet onClose={() => setSheet(null)} />}
+      {(sheet === 'sport' || (inSport && wide && !sheet && !open && topSport)) && (sportPage ?? topSport) && (
+        <SportSheet
+          key={sheet === 'sport' ? sportPage?.id : topSport} page={sheet === 'sport' ? sportPage!.id : topSport!} league={sheet === 'sport' ? sportPage?.league : undefined} team={sheet === 'sport' ? sportPage?.team : undefined}
+          data={sports} checked={sportsChecked} news={sportItems} loading={sportFeed.loading || feed.loading} readIds={readIds} onClose={() => setSheet(null)} onPage={openSport} onArticle={setOpen}
+        />
+      )}
       {sheet === 'polls' && <PollsSheet region={settings.region} onClose={() => setSheet(null)} />}
       {article && <Reader key={article.id} article={article} others={othersFor(article)} preview={!open} onClose={() => setOpen(null)} onOpen={setOpen} />}
     </>
@@ -361,7 +398,7 @@ export function App() {
 
         {view === 'top' && (
           <>
-            {header('Top-News', ['globe', 'search', 'refresh'])}
+            {header('Top-News', ['globe', 'saved', 'search', 'refresh'])}
             {status}
             {!wide && tsEntries.length > 0 && <TsExpanded entries={tsEntries} readIds={readIds} onOpen={setOpen} />}
             {!wide && <OutletButtons ids={favoriteIds} articles={visible} onOpen={(id) => { setOutlet(id); setSheet('outlet'); }} onChoose={() => go('settings')} />}
@@ -387,7 +424,7 @@ export function App() {
 
         {view === 'feed' && (
           <>
-            {header(!wide ? 'Newsroom' : chip === 'all' ? 'Feed' : chip === 'region' ? BUNDESLAENDER[settings.region - 1] ?? 'Feed' : sourceById(chip)?.name ?? 'Feed')}
+            {header(!wide ? 'Newsroom' : chip === 'all' ? 'Feed' : chip === 'region' ? BUNDESLAENDER[settings.region - 1] ?? 'Feed' : sourceById(chip)?.name ?? 'Feed', ['saved', 'search', 'refresh'])}
             <div class="sticky-head glass-bar">
               {!wide && <nav class="chips" aria-label="Quellen">
                 <button class={`chip ${chip === 'all' ? 'on' : ''}`} onClick={() => setChip('all')} aria-pressed={chip === 'all'}>Alle</button>
@@ -434,8 +471,16 @@ export function App() {
           </>
         )}
 
+        {view === 'sport' && (
+          <>
+            {header('Sport', ['saved', 'search', 'refresh'])}
+            <SportHome data={sports} news={sportItems} loading={sportFeed.loading || feed.loading} readIds={readIds} active={wide && !open ? sportPage?.id ?? topSport ?? undefined : undefined} selectedId={wide ? open?.id : undefined} onPage={openSport} onArticle={wide ? openFromList : setOpen} />
+          </>
+        )}
+
         {view === 'saved' && (
           <>
+            {!wide && <button class="sp-backline" onClick={() => go(savedFrom)}><IconBack />Zurück</button>}
             {header('Gespeichert', ['search'])}
             <p class="muted small pad intro">Zum späteren Lesen gemerkt. Die Liste bleibt auf diesem Gerät, auch offline.</p>
             {saved.length ? <EntryList entries={saved.map((lead) => ({ lead, related: [] }))} readIds={[]} onOpen={openFromList} sections={false} selectedId={selectedId} /> : <Empty title="Noch nichts gemerkt" text="Tippe in der Vorschau eines Artikels auf das Lesezeichen." />}
@@ -452,7 +497,7 @@ export function App() {
             // Scrolling or clicking in the first story counts as choosing it, so a refresh does not replace it.
             <section class={`pane ${paneSheet && !ukraineList && article ? 'stacked' : ''}`} aria-label="Artikel" onWheel={() => pin()} onPointerDown={() => pin()}>
               {pages}
-              {!paneSheet && !article && <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldung ausgewählt'} text="" />}
+              {!paneSheet && !article && !(inSport && topSport) && <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldung ausgewählt'} text="" />}
             </section>
           )}
         </InPane.Provider>
@@ -466,7 +511,7 @@ export function App() {
         <button class={tab === 'breaking' ? 'on' : ''} onClick={() => go('breaking')} aria-current={tab === 'breaking' ? 'page' : undefined}>
           <span class="icon-wrap"><IconBolt />{breakingNow && <span class="tab-dot" />}</span>Eilmeldungen
         </button>
-        <button class={tab === 'saved' ? 'on' : ''} onClick={() => go('saved')} aria-current={tab === 'saved' ? 'page' : undefined}><IconBookmark />Gespeichert</button>
+        <button class={tab === 'sport' ? 'on' : ''} onClick={() => go('sport')} aria-current={tab === 'sport' ? 'page' : undefined}><IconBall />Sport</button>
         <button class={tab === 'settings' ? 'on' : ''} onClick={() => go('settings')} aria-current={tab === 'settings' ? 'page' : undefined}><IconSettings />Einstellungen</button>
       </nav>}
     </div>

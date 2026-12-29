@@ -111,7 +111,7 @@ export function Settings({ errors, fromCopy }: { errors: Record<string, string>;
         <label class="field">
           <span>
             Fußball und Sport
-            <span class="muted small block">Blendet Artikel aus, deren Titel oder Rubrik nach Sport aussieht (Bundesliga, DFB, Champions League, Bayern, Dortmund …).</span>
+            <span class="muted small block">Blendet Artikel aus, deren Titel oder Rubrik nach Sport aussieht (Bundesliga, DFB, Champions League, Bayern, Dortmund …). Gilt für Top-News, Feed und Eilmeldungen, nicht für den Tab Sport.</span>
           </span>
           <input type="checkbox" class="switch" checked={s.muteSport} onChange={(e) => set({ muteSport: (e.target as HTMLInputElement).checked })} />
         </label>

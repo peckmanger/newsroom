@@ -1,3 +1,5 @@
+import { SPORT_FEEDS } from './sportfeeds.ts';
+
 export type Region = 'de' | 'eu' | 'world';
 
 export interface Source {
@@ -19,7 +21,7 @@ export interface Source {
 }
 
 /** Bump when new default sources should be switched on for existing users too. */
-export const SOURCES_VERSION = 5;
+export const SOURCES_VERSION = 6;
 
 // Feed URLs are the outlets' public endpoints. If one stops working, change it here
 // and add its host to the proxy allowlist in worker/src/index.ts.
@@ -41,6 +43,7 @@ const ALL_SOURCES: Source[] = [
   { id: 'sz-eil', name: 'SZ Eilmeldungen', region: 'de', lang: 'de', kind: 'rss', url: 'https://rss.sueddeutsche.de/rss/Eilmeldungen', breaking: true, defaultOn: true, since: 4 },
   { id: 'tagesspiegel', name: 'Tagesspiegel', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.tagesspiegel.de/contentexport/feed/home', paywall: true, defaultOn: true, since: 4 },
   { id: 'zeit', name: 'Zeit', region: 'de', lang: 'de', kind: 'rss', url: 'https://newsfeed.zeit.de/index', paywall: true },
+  { id: 'sportschau', name: 'Sportschau', region: 'de', lang: 'de', kind: 'rss', url: 'https://www.sportschau.de/index~rss2.xml', defaultOn: true, since: 6 },
   { id: 'orf', name: 'ORF', region: 'eu', lang: 'de', kind: 'rss', url: 'https://rss.orf.at/news.xml' },
   { id: 'srf', name: 'SRF', region: 'eu', lang: 'de', kind: 'rss', url: 'https://www.srf.ch/news/bnf/rss/1646' },
   { id: 'nzz', name: 'NZZ', region: 'eu', lang: 'de', kind: 'rss', url: 'https://www.nzz.ch/startseite.rss', paywall: true, defaultOn: true, since: 5 },
@@ -70,4 +73,5 @@ export const BUNDESLAENDER = [
 
 export const REGION_LABEL: Record<Region, string> = { de: 'Deutschland', eu: 'Europa', world: 'International' };
 
-export const sourceById = (id: string) => SOURCES.find((s) => s.id === id);
+/** An outlet, or a feed of the Sport tab. */
+export const sourceById = (id: string): Source | undefined => SOURCES.find((s) => s.id === id) ?? SPORT_FEEDS.find((s) => s.id === id);

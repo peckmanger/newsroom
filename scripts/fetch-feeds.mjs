@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { XMLParser } from 'fast-xml-parser';
 import { masterKey, open, seal } from '../src/crypto.ts';
 import { SOURCES } from '../src/sources.ts';
+import { SPORT_FEEDS } from '../src/sportfeeds.ts';
 
 const out = process.argv[2] ?? 'dist/feeds';
 mkdirSync(out, { recursive: true });
@@ -85,7 +86,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const save = async (name, text) => (master ? writeFileSync(`${out}/${name}.enc`, await seal(master, name, text)) : writeFileSync(`${out}/${name}`, text));
   const fresh = {};
   const results = await Promise.all(
-    SOURCES.filter((s) => s.kind === 'rss').map(async (s) => {
+    [...SOURCES.filter((s) => s.kind === 'rss'), ...SPORT_FEEDS].map(async (s) => {
       try {
         const res = await fetch(s.url, {
           headers: { 'User-Agent': 'NewsroomReader/1.0 (personal feed reader)', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5' },
@@ -94,7 +95,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const items = slimItems(await res.text());
         await save(`${s.id}.xml`, slimFeed(s, items));
-        fresh[s.id] = items;
+        // The feeds of the Sport tab stay out of the search archive.
+        if (!SPORT_FEEDS.includes(s)) fresh[s.id] = items;
         return `ok    ${s.id} (${items.length} headlines)`;
       } catch (e) {
         return `FAIL  ${s.id} ${s.url}: ${e instanceof Error ? e.message : e}`;

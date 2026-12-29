@@ -5,11 +5,11 @@ import type { Place } from '../weather';
 import { initials } from './Cards';
 import { EnergyLine } from './Energy';
 import { Illustration, type Art } from './Hero';
-import { IconBolt, IconBookmark, IconFeed, IconGlobe, IconSearch, IconSettings, IconStar } from './Icons';
+import { IconBall, IconBolt, IconBookmark, IconFeed, IconGlobe, IconSearch, IconSettings, IconStar } from './Icons';
 import { RailLine } from './Rail';
 import { WeatherLine } from './Weather';
 
-export type SidebarTab = 'top' | 'feed' | 'breaking' | 'saved' | 'settings';
+export type SidebarTab = 'top' | 'feed' | 'breaking' | 'sport' | 'saved' | 'settings';
 export type SidebarSection = 'search' | 'tstop' | 'ukraine' | 'polls' | 'energy' | 'rail' | 'weather' | 'globe';
 
 interface Props {
@@ -65,6 +65,7 @@ export function Sidebar({ tab, section, chip, favoriteIds, sourceIds, showWeathe
         <Item on={inList && tab === 'top'} icon={<IconStar />} label="Top-News" onClick={() => onTab('top')} />
         <Item on={inList && tab === 'feed' && chip === 'all'} icon={<IconFeed />} label="Feed" onClick={() => onSource('all')} />
         <Item on={inList && tab === 'breaking'} icon={<IconBolt />} label="Eilmeldungen" extra={breakingNow && <span class="side-dot" role="img" aria-label="Neue Eilmeldung" />} onClick={() => onTab('breaking')} />
+        <Item on={tab === 'sport' && (inList || section === 'sport')} icon={<IconBall />} label="Sport" onClick={() => onTab('sport')} />
         <Item on={inList && tab === 'saved'} icon={<IconBookmark />} label="Gespeichert" onClick={() => onTab('saved')} />
 
         <h2 class="side-head">Bereiche</h2>
