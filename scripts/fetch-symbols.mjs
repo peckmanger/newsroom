@@ -1,5 +1,5 @@
 // Builds dist/feeds/symbols.json and dist/feeds/symbols/<key>.jpg: freely licensed symbol pictures
-// from Wikimedia Commons for stories that come without a picture (countries and topics).
+// from Wikimedia Commons for stories that come without a picture (people, institutions, places).
 // Picture: the Wikidata image (P18) of the English Wikipedia article in scripts/data/symbols.json.
 // Only public domain, CC0, CC BY and CC BY-SA files are used, with author, licence and link.
 // Copies are served from our own site (no requests from readers' devices to Wikimedia) and kept
@@ -7,7 +7,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const UA = 'newsroom-pwa/1.0 (https://github.com/peckmanger/newsroom; build script, about 160 pictures a month)';
+const UA = 'newsroom-pwa/1.0 (https://github.com/peckmanger/newsroom; build script, about 200 pictures a month)';
 const MONTH = 30 * 24 * 3600 * 1000;
 const WIDTH = 640;
 
@@ -23,7 +23,7 @@ const NO_AUTHOR = 'Wikimedia Commons';
 export const needsAuthor = (licence) => /^cc[ -]by/i.test(licence);
 
 /** Files that are not photos of a place or thing: flags, logos, maps, coats of arms, drawings. */
-export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|topo\b|topographic|locator|orthographic|location|portrait|satellite|topography|montage|collage|harta|carte[ _]|evolution|dannebrog|stamps/i.test(file);
+export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|topo\b|topographic|locator|orthographic|location|satellite|topography|montage|collage|harta|carte[ _]|evolution|dannebrog|stamps/i.test(file);
 
 /** Plain text from the HTML Commons puts into Artist ("<a href=…>Name</a>"). */
 const ENTITIES = { amp: '&', quot: '"', apos: "'", '#39': "'", '#039': "'", lt: '<', gt: '>', nbsp: ' ' };
@@ -37,15 +37,11 @@ async function json(url) {
 
 const photos = (ent) => (ent?.claims?.P18 ?? []).map((c) => c.mainsnak?.datavalue?.value).filter((f) => f && !unsuitable(f));
 
-/** Wikidata image file names (P18) of an English Wikipedia article; for a country without one, its capital's. */
+/** Wikidata image file names (P18) of an English Wikipedia article. */
 async function imagesOf(title) {
   const u = `https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&format=json`;
   const ent = Object.values((await json(u)).entities ?? {})[0];
-  const own = photos(ent);
-  const capital = ent?.claims?.P36?.[0]?.mainsnak?.datavalue?.value?.id;
-  if (own.length || !/^Q\d+$/.test(capital ?? '')) return own;
-  const cap = (await json(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${capital}&props=claims&format=json`)).entities?.[capital];
-  return photos(cap);
+  return photos(ent);
 }
 
 /** Thumbnail address and credit of a Commons file, or null if its licence is not free enough. */
