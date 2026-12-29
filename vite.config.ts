@@ -24,8 +24,8 @@ export default defineConfig({
         short_name: 'Newsroom',
         description: 'Nachrichten aus Deutschland, Europa und der Welt in einem ruhigen Feed.',
         lang: 'de',
-        theme_color: '#FFFFFF',
-        background_color: '#FFFFFF',
+        theme_color: '#F3F4F5',
+        background_color: '#F3F4F5',
         display: 'standalone',
         id: base,
         start_url: base,
@@ -39,6 +39,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: 'index.html',
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         runtimeCaching: [
           {
             // Feeds: try the network first, fall back to the last copy when offline.

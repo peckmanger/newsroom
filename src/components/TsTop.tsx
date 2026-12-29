@@ -17,7 +17,7 @@ export function TsExpanded({ entries, readIds, onOpen }: { entries: Entry[]; rea
             <button class="ts-card-main" onClick={() => onOpen(a)}>
               {a.image && <img class="ts-card-pic" src={a.image.src} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />}
               <span class="ts-body">
-                <span class="meta"><span class="ts-rank">{i + 1}</span>{a.breaking ? <span class="dot-breaking">Eilmeldung · </span> : null}{a.topline ? `${a.topline} · ` : ''}{timeAgo(a.date)}</span>
+                <span class="meta"><span class="ts-rank">{i + 1}</span>· {a.breaking ? <span class="dot-breaking">Eilmeldung · </span> : null}{a.topline ? `${a.topline} · ` : ''}{timeAgo(a.date)}</span>
                 <span class="fcard-title">{a.title}</span>
               </span>
               {a.summary && <span class="fcard-sum">{a.summary}</span>}
