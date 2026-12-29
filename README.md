@@ -91,7 +91,7 @@ For Konflikte & Kriege it builds `feeds/conflicts.json` and one `feeds/conflict-
 
 - **Events:** the monthly files of UCDP Candidate Events, no key needed. The run finds the newest one itself and keeps the last twelve in the Actions cache. They come out about a month late.
 - **News:** the headline archive of the same run. A conflict on the list counts as reported when at least three headlines from two outlets name it with a word of war. Two states that are on no list are added when six headlines from four outlets report an armed attack between them. The file holds only counts and dates, no headlines.
-- **What is shown:** fighting between states, conflicts with at least 100 deaths in the last five months, and those in the news in that time. After five months (`KEEP_DAYS`) without either, a conflict disappears. Gang and cartel violence in countries without a listed conflict does not count.
+- **What is shown:** fighting between states with at least 25 deaths in the last five months, other conflicts with at least 100, and those in the news in that time. After five months (`KEEP_DAYS`) without either, a conflict disappears. Gang and cartel violence in countries without a listed conflict does not count.
 - **Check:** each run compares the result with Wikipedia's list of ongoing armed conflicts and names larger ones that are missing.
 
 German names, backgrounds and map sections are in `src/conflictlist.ts`. Conflicts missing there get a name from their countries. The backgrounds are fixed texts and need a look now and then.

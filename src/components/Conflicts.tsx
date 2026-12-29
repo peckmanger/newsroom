@@ -149,8 +149,8 @@ function Figures({ conflict: c, detail, months }: { conflict: Conflict; detail: 
       {detail && detail.parties.length > 0 && (
         <section class="wx-panel glass">
           <h2 class="group-title">Wer gegen wen</h2>
-          <ul class="cf-table">{detail.parties.map(([a, b, n]) => <li key={a + b}><span>{a} <span class="muted">gegen</span> {b}</span><b>{num(n)}</b></li>)}</ul>
-          <p class="muted small">Todesopfer der letzten zwölf Monate. Namen der Gruppen wie bei UCDP, englisch.</p>
+          <ul class="cf-table">{detail.parties.map(([a, b, n]) => <li key={a + b}><span>{a}{b && <> <span class="muted">gegen</span> {b}</>}</span><b>{num(n)}</b></li>)}</ul>
+          <p class="muted small">Todesopfer der letzten zwölf Monate. „Noch nicht zugeordnet“: UCDP prüft noch, wer beteiligt war.</p>
         </section>
       )}
       {detail && detail.places.length > 0 && (

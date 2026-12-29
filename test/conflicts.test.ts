@@ -25,10 +25,11 @@ describe('stories of a conflict', () => {
 
 describe('when a conflict is shown', () => {
   it('drops it after five months without news or enough deaths', () => {
-    expect(isActive('civil', { deaths: 0, events: 0, lastNews: now - 149 * DAY }, now)).toBe(true);
-    expect(isActive('civil', { deaths: 20, events: 9, lastNews: now - 151 * DAY }, now)).toBe(false);
-    expect(isActive('civil', { deaths: 400, events: 30 }, now)).toBe(true);
-    expect(isActive('inter', { deaths: 1, events: 1 }, now)).toBe(true);
+    expect(isActive('civil', { deaths: 0, lastNews: now - 149 * DAY }, now)).toBe(true);
+    expect(isActive('civil', { deaths: 20, lastNews: now - 151 * DAY }, now)).toBe(false);
+    expect(isActive('civil', { deaths: 400 }, now)).toBe(true);
+    expect(isActive('inter', { deaths: 25 }, now)).toBe(true);
+    expect(isActive('inter', { deaths: 6 }, now)).toBe(false);
   });
 });
 
@@ -65,6 +66,9 @@ describe('UCDP events', () => {
     expect(conflictOf(ev({ a: gov('Israel'), b: 'Hezbollah', country: 'Israel' }))).toBe('libanon');
     expect(conflictOf(ev({ a: gov('Israel'), b: 'Hamas', country: 'Israel' }))).toBe('gaza');
     expect(conflictOf(ev({ a: gov('Iran'), b: gov('United States of America'), country: 'Kuwait' }))).toBe('iran');
+    expect(conflictOf(ev({ a: gov('Iran'), b: `${gov('Israel')}, ${gov('United States of America')}`, country: 'Oman' }))).toBe('iran');
+    expect(conflictOf(ev({ a: gov('Yemen (North Yemen)'), b: 'Forces of the Presidential Leadership Council', country: 'Saudi Arabia' }))).toBe('jemen');
+    expect(conflictOf(ev({ type: 2, a: 'XXX100', b: 'XXX100', country: 'Colombia' }))).toBe(null);
     expect(conflictOf(ev({ a: gov('Russia (Soviet Union)'), b: gov('Ukraine'), country: 'Russia' }))).toBe('ukraine');
     expect(conflictOf(ev({ a: gov('Thailand'), b: gov('Cambodia (Kampuchea)'), country: 'Thailand' }))).toBe('auto-kh-th');
     // Fighting between gangs is no war with a state.
@@ -75,7 +79,7 @@ describe('UCDP events', () => {
 describe('the published list', () => {
   const build = (o: object) => buildList({ ucdp: null, headlines: [], prev: null, now, ...o }).out;
   const ids = (d: any) => d.list.map((c: any) => c.id);
-  const ucdp = { months: ['2026-10', '2026-11'], events: [ev({}), ev({ a: 'Government of Thailand', b: 'Government of Cambodia (Kampuchea)', country: 'Thailand', n: 12, lat: 14, lon: 103 })] };
+  const ucdp = { months: ['2026-10', '2026-11'], events: [ev({}), ev({ a: 'Government of Thailand', b: 'Government of Cambodia (Kampuchea)', country: 'Thailand', n: 30, lat: 14, lon: 103 })] };
   it('shows what the data support and names unknown conflicts itself', () => {
     const d = build({ ucdp });
     expect(ids(d)).toEqual(['sudan', 'auto-kh-th']);

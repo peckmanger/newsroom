@@ -30,6 +30,8 @@ export interface Known {
   news: { any?: string[]; all?: string[]; war: boolean };
   /** Countries in UCDP's data whose events count here. */
   ucdp?: string[];
+  /** Leave out events between unidentified groups: here they are mostly gang crime. */
+  identified?: boolean;
   /** Map of who holds which town, kept by volunteers as a Wikipedia module. At most three groups, so the colours stay apart. */
   control?: { module: string; parties: Party[] };
   links: [name: string, about: string, url: string][];
@@ -180,7 +182,7 @@ export const KNOWN: Known[] = [
     id: 'kolumbien', name: 'Konflikt in Kolumbien', short: 'Kolumbien', kind: 'civil', since: 1964,
     about: 'Nach dem Friedensschluss mit der FARC 2016 kämpfen die ELN, abtrünnige FARC-Gruppen und Drogenbanden weiter, gegen den Staat und gegeneinander.',
     at: [-73.8, 4.8], geo: ['170'], cities: [['Bogotá', -74.07, 4.71], ['Cali', -76.53, 3.45], ['Cúcuta', -72.5, 7.89], ['Medellín', -75.56, 6.24]],
-    news: { any: ['co'], war: true }, ucdp: ['Colombia'],
+    news: { any: ['co'], war: true }, ucdp: ['Colombia'], identified: true,
     links: [wiki('Colombian conflict')]
   },
   {
@@ -262,20 +264,19 @@ export const DAY = 86400000;
 export const KEEP_DAYS = 150;
 
 export interface Activity {
-  /** Deaths and events in the last KEEP_DAYS days (UCDP). */
+  /** Deaths in the last KEEP_DAYS days (UCDP). */
   deaths: number;
-  events: number;
   /** Last day on which several outlets reported on the fighting. */
   lastNews?: number;
 }
 
 /**
- * Large and current: enough deaths in the last five months, or fighting between states, or several outlets
- * reporting on it in that time.
+ * Large and current: at least 100 deaths in the last five months, or 25 in fighting between states (what UCDP
+ * asks of an armed conflict in a year), or several outlets reporting on it in that time.
  */
 export function isActive(kind: 'inter' | 'civil', x: Activity, now: number): boolean {
   if (x.lastNews && now - x.lastNews < KEEP_DAYS * DAY) return true;
-  return kind === 'inter' ? x.events > 0 && x.deaths > 0 : x.deaths >= 100;
+  return x.deaths >= (kind === 'inter' ? 25 : 100);
 }
 
 /** News counts as a sign of a conflict only when several outlets carry it. */

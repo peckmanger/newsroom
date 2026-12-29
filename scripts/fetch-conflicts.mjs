@@ -50,7 +50,10 @@ export function parseCsv(text, wanted) {
 const COLUMNS = ['id', 'type_of_violence', 'side_a', 'side_b', 'country', 'latitude', 'longitude', 'where_prec', 'where_coordinates', 'date_end', 'best'];
 /** UCDP adds former names: "Myanmar (Burma)". */
 const clean = (s) => s.replace(/\s*\([^)]*\)/g, '').trim();
-const govOf = (side) => (/^Government of /.test(side) ? byName.get(clean(side.replace(/^Government of /, ''))) ?? null : null);
+/** Countries whose governments make up a side: "Government of Israel, Government of United States of America". */
+const govsOf = (side) => side.split(/, (?=Government of )/).filter((x) => x.startsWith('Government of ')).map((x) => byName.get(clean(x.slice(14)))).filter(Boolean);
+/** UCDP's stand-in for groups it has not identified yet. */
+const unknown = (side) => /^XXX\d+/.test(side);
 
 export const eventsOf = (csv) => parseCsv(csv, COLUMNS).map((r) => ({
   id: r.id, type: Number(r.type_of_violence), a: r.side_a, b: r.side_b, country: clean(r.country), lat: Number(r.latitude), lon: Number(r.longitude),
@@ -59,48 +62,60 @@ export const eventsOf = (csv) => parseCsv(csv, COLUMNS).map((r) => ({
 
 /** The conflict an event belongs to: an id from the list, `auto-xx` for a country or `auto-xx-yy` for two states. */
 export function conflictOf(e) {
-  const ga = govOf(e.a), gb = govOf(e.b);
-  const both = (x, y) => (ga === x && gb === y) || (ga === y && gb === x);
+  const ga = govsOf(e.a), gb = govsOf(e.b);
+  const both = (x, y) => (ga.includes(x) && gb.includes(y)) || (ga.includes(y) && gb.includes(x));
+  const states = e.type === 1 && ga.length > 0 && gb.length > 0;
   if (e.country === 'Ukraine' || both('ru', 'ua')) return 'ukraine';
-  if (e.type === 1 && ga && gb && (ga === 'ir' || gb === 'ir')) return 'iran';
+  if (states && (ga.includes('ir') || gb.includes('ir'))) return 'iran';
   if (both('us', 'cu')) return 'kuba';
   if (both('in', 'pk')) return 'kaschmir';
   const sides = `${e.a} ${e.b}`;
-  if (/Hezbollah/.test(sides) && (ga === 'il' || gb === 'il')) return 'libanon';
-  if (/Ansarallah|Houthi/.test(sides)) return 'jemen';
+  if (/\bHezbollah\b/.test(sides) && (ga.includes('il') || gb.includes('il'))) return 'libanon';
   if (e.country === 'Cameroon' && /\bJAS\b|\bIS\b|Boko Haram/.test(sides)) return 'nigeria';
-  if (ga && gb && ga !== gb && e.type === 1 && !isCovered(ga, gb)) return `auto-${[ga, gb].sort().join('-')}`;
-  const known = KNOWN.find((k) => k.ucdp?.includes(e.country));
-  if (known) return known.id;
+  if (states && ga[0] !== gb[0] && !isCovered(ga[0], gb[0])) return `auto-${[ga[0], gb[0]].sort().join('-')}`;
+  const at = (country) => KNOWN.find((k) => k.ucdp?.includes(country));
+  // A state fighting a group belongs to that state's war, also across the border.
+  const known = (e.type === 1 && !states && ga.length && at(ISO[ga[0]][1])) || at(e.country);
+  if (known) return known.identified && unknown(e.a) ? null : known.id;
   // Elsewhere only fighting with a state counts, so crime does not turn into a war.
   const id = byName.get(e.country);
   return e.type === 1 && id ? `auto-${id}` : null;
 }
 
-const side = (s) => {
-  const g = govOf(s);
-  return g ? { state: nameOf(g) } : { name: s === 'Civilians' ? 'Zivilbevölkerung' : s };
+/** Clearer names for some of UCDP's. For Yemen it lists the Houthi in Sanaa as the government. */
+const SIDES = {
+  Civilians: 'Zivilbevölkerung', 'Government of Yemen (North Yemen)': 'Huthi', 'Forces of the Presidential Leadership Council': 'Anerkannte Regierung', STC: 'Südlicher Übergangsrat (STC)',
+  SFA: 'RSF und Verbündete', AFC: 'M23 (AFC)', VDP: 'Wazalendo-Milizen', IS: 'Islamischer Staat', JAS: 'Boko Haram (JAS)', TTP: 'Pakistanische Taliban', BRAS: 'Belutschische Rebellen (BRAS)',
+  ULA: 'Arakan Army', PIJ: 'Islamischer Dschihad', 'Al-Shabaab': 'Al-Schabaab', JNIM: 'JNIM (Al-Qaida)', OLA: 'Oromo-Befreiungsarmee', KNU: 'Karen National Union', NUG: 'Gegenregierung (NUG)'
 };
-const pairName = (a, b) => {
-  const x = side(a), y = side(b);
-  if (x.state && y.state) return [x.state, y.state];
-  return [x, y].map((v) => (v.state ? `Regierung (${v.state})` : v.name));
-};
+/** The two sides in German, or one text where UCDP does not know them yet. */
+function pairName({ type, a, b }) {
+  if (unknown(a) && (unknown(b) || b === 'Civilians')) return [b === 'Civilians' ? 'Unbekannte Täter' : 'Noch nicht zugeordnet', b === 'Civilians' ? SIDES.Civilians : ''];
+  const states = type === 1 && govsOf(a).length > 0 && govsOf(b).length > 0;
+  const name = (s) => {
+    if (SIDES[s]) return SIDES[s];
+    const g = govsOf(s).map(nameOf).join(' und ');
+    return g ? (states ? g : `Regierung (${g})`) : unknown(s) ? 'Unbekannte Gruppe' : s;
+  };
+  return [name(a), name(b)];
+}
 const sum = (l) => l.reduce((s, x) => s + x, 0);
 const isoMonth = (t) => new Date(t).toISOString().slice(0, 7);
 
 /** Figures of one conflict: deaths a month, who fights whom, and where in the last five months. */
-export function summarize(events, months, now) {
+export function summarize(events, months, now, fine = false) {
+  // Marks closer than this are merged; small areas need finer ones.
+  const grid = fine ? 50 : 10;
   const recent = events.filter((e) => now - e.t < KEEP_DAYS * DAY);
   const pairs = new Map(), places = new Map(), cells = new Map();
   for (const e of events) {
-    const key = pairName(e.a, e.b).join('|');
+    const key = pairName(e).join('|');
     pairs.set(key, (pairs.get(key) ?? 0) + e.n);
   }
   for (const e of recent) {
     // Levels 1 to 3 are places and districts; coarser ones would put a mark in the middle of nowhere.
     if (e.prec > 3) continue;
-    const key = `${e.lon.toFixed(1)},${e.lat.toFixed(1)}`;
+    const key = `${Math.round(e.lon * grid)},${Math.round(e.lat * grid)}`;
     const c = cells.get(key) ?? [Number(e.lon.toFixed(2)), Number(e.lat.toFixed(2)), 0, 0, 0];
     c[2] += e.n; c[3]++; c[4] = Math.max(c[4], e.t);
     cells.set(key, c);
@@ -281,9 +296,9 @@ export function buildList({ ucdp, headlines, prev, now }) {
     const kind = known?.kind ?? (codes.length > 1 ? 'inter' : 'civil');
     const old = prev?.list?.find((x) => x.id === id);
     // Without UCDP today, the last figures stay.
-    const s = ucdp ? summarize(events, ucdp.months, now) : { deaths: old?.deaths ?? 0, events: old?.events ?? 0, months: old?.months ?? [], lastEvent: old?.lastEvent };
+    const s = ucdp ? summarize(events, ucdp.months, now, !!known?.box && known.box[2] - known.box[0] < 4) : { deaths: old?.deaths ?? 0, events: old?.events ?? 0, months: old?.months ?? [], lastEvent: old?.lastEvent };
     const news = seen[id];
-    if (!isActive(kind, { deaths: s.deaths, events: s.events, lastNews: news?.last }, now) && (ucdp || prev || !known)) continue;
+    if (!isActive(kind, { deaths: s.deaths, lastNews: news?.last }, now) && (ucdp || prev || !known)) continue;
     const big = [...events].sort((a, b) => b.n - a.n)[0];
     const fresh = !!news && (ucdp || !!old?.fresh) && now - news.first < 45 * DAY && !events.some((e) => now - e.t > 45 * DAY) && (known ? known.since === new Date(news.first).getUTCFullYear() : true);
     list.push({
