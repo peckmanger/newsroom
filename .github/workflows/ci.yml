@@ -38,9 +38,3 @@ jobs:
           SPORTS_REQUESTS: '5'
       - name: Check symbol pictures
         run: node scripts/fetch-symbols.mjs dist/feeds
-      # To look at the chosen pictures before they go live.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: symbols
-          path: dist/feeds/symbols
-          retention-days: 3
