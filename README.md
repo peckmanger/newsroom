@@ -6,9 +6,9 @@ A calm, ad-free news reader for iPhone, Android and desktop, built as a Progress
 
 ## Features
 
-- **Top-News:** on the phone the page opens with the Tagesschau homepage's top stories in the editors' order, each with picture, teaser and the other outlets' versions. Below them come the favourite outlets, the sections (Konflikte & Kriege, Umfragen, Energie, Bahn) and the remaining top stories, which can be switched between Alle, Deutschland, Europa and International (sorted by the countries a story mentions).
+- **Top-News:** on the phone the page opens with the Tagesschau homepage's top stories in the editors' order, each with picture, teaser and the other outlets' versions. Below them come a wide Weltlage button to the globe, the favourite outlets (if any are chosen), the sections (Konflikte & Kriege, Umfragen, Energie, Bahn) and the remaining top stories, which can be switched between Alle, Deutschland, Europa and International (sorted by the countries a story mentions).
 - **Lieblingsquellen:** up to three outlets, chosen in the settings. They come first in the feed's outlet tabs, and each has its own page, opened from a button on Top-News.
-- **Globus:** a side view (globe button on Top-News) with dots where the last 24 hours' stories happen. Turn it with a finger, tap a dot for its headlines.
+- **Globus:** a side view (globe button in the header of Top-News, and the wide Weltlage button below the Tagesschau stories) with dots where the last 24 hours' stories happen. Turn it with a finger, tap a dot for its headlines.
 - **Konflikte & Kriege:** a globe with the current wars and conflicts and a list below it. Each has its own page: map, short background, deaths a month, who fights whom, top stories and links. Ukraine keeps its front line (VIINA data, updated daily); Sudan, Yemen, Myanmar and the Sahel have maps of who holds which town; the others show where people were killed. The list updates itself (see below), and single conflicts can be hidden on their page or in the settings.
 - **Umfragen:** own charts of the poll average and the single polls for the Bundestag and every Landtag (DAWUM data).
 - **Suche:** headlines of all sources from the last seven days (search button in the header).

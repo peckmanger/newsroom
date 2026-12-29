@@ -147,13 +147,13 @@ const I = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '
 export function SportIcon({ id }: { id: SportId }) {
   switch (id) {
     case 'football': return <svg {...I}><circle cx="12" cy="12" r="9" /><path d="M12 7.6l4 2.9-1.5 4.7h-5L8 10.5zM12 3v4.6M20.6 9.6L16 10.5M17.3 19.3l-2.8-4.1M6.7 19.3l2.8-4.1M3.4 9.6L8 10.5" /></svg>;
-    case 'jumping': return <svg {...I}><path d="M3 5c4 0 4.5 7 9 9.5 3 1.6 5.5 1.5 9 1.500M3 20h18" /><path d="M12.5 8.500l6-3.500M11 5.500l7.5 1.5" /><circle cx="19.5" cy="3.8" r="1.2" /></svg>;
+    case 'jumping': return <svg {...I} class="sp-figure"><path d="M2 18.2L18.8 12c1.1-.4 1.8-1.1 2.1-2.1M6 21.3l13.3-4.9c1-.4 1.7-1 2-1.9" /><path stroke-width="2.8" d="M8.3 14.8l3.7-4.7 4.2-3.5" /><circle cx="19" cy="4.2" r="2" fill="currentColor" stroke="none" /></svg>;
     case 'biathlon': return <svg {...I}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /><path d="M12 1.500v5M12 17.500v5M1.5 12h5M17.5 12h5" /></svg>;
     case 'hockey': return <svg {...I}><path d="M16.5 3l-6 13.500c-.6 1.3-1.5 2-3 2H4.500a1.5 1.5 0 0 1 0-3h3" /><ellipse cx="17.5" cy="18" rx="3.5" ry="1.6" /><path d="M14 18v1.500c0 .9 1.6 1.6 3.5 1.600S21 20.4 21 19.500V18" /></svg>;
     case 'handball': return <svg {...I}><circle cx="12" cy="12" r="9" /><path d="M12 3c-2 3-2 6 0 9s2 6 0 9M4.2 7.500C8 7.5 10.5 9 12 12s4 4.5 7.8 4.500M19.8 7.500C16 7.5 13.5 9 12 12s-4 4.5-7.8 4.5" /></svg>;
     case 'basketball': return <svg {...I}><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.600c3.6 3.6 3.6 9.2 0 12.800M18.4 5.600c-3.6 3.6-3.6 9.2 0 12.8" /></svg>;
     case 'alpine': return <svg {...I}><path d="M2 19L9 6l4 7 2.5-3.500L22 19z" /><path d="M7 9.700l2 1.5 2-1.5" /></svg>;
-    case 'crosscountry': return <svg {...I}><circle cx="13.5" cy="4.5" r="1.7" /><path d="M9.5 20l2.5-5-2-3 2.5-4.5 3 3 3 .5M12 15l3 5M7 8l-3 12M18.5 9l1.5 11M3 21.500h18" /></svg>;
+    case 'crosscountry': return <svg {...I} class="sp-figure"><circle cx="14.8" cy="3.9" r="2" fill="currentColor" stroke="none" /><path stroke-width="2.5" d="M12.2 8l-1.7 5.2 3.5 2.6v3.7M10.5 13.2l-1.9 3.6-3.4 2.3" /><path d="M12.5 8l2.7 3.3 3.3-.6M18.7 8.3L20 18.5M12 8L8 9.5l-1.2 1.7L2 15.5M2.5 21.8h17c1.2 0 2-.5 2.5-1.5" /></svg>;
   }
 }
 

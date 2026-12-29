@@ -166,3 +166,17 @@ export function SectionTile({ art, accent, title, sub, onOpen }: { art: Art; acc
     </button>
   );
 }
+
+/** Wide entry to the globe on Top-News, right below the Tagesschau stories. */
+export function WorldButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button class="world-btn" onClick={onOpen}>
+      <span class="world-btn-text"><span class="world-btn-title">Weltlage</span><span class="world-btn-sub">Wo auf der Welt gerade etwas passiert</span></span>
+      <svg class="world-btn-globe" viewBox="0 0 120 120" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" />
+        <path d="M4 60h112M12 32h96M12 88h96M60 4v112M60 4c-38 30-38 82 0 112M60 4c38 30 38 82 0 112" opacity="0.5" />
+        <g class="world-btn-dots" stroke="none"><circle cx="44" cy="30" r="4.5" /><circle cx="72" cy="42" r="6" /><circle cx="26" cy="52" r="3.5" /><circle cx="54" cy="62" r="3.5" /></g>
+      </svg>
+    </button>
+  );
+}
