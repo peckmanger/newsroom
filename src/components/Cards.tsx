@@ -123,7 +123,8 @@ export function AlsoTags({ lead, related, readIds, onOpen }: { lead: Article; re
 }
 
 /**
- * Feed card: outlet and time in one line, headline and two lines of teaser, the picture beside them, other outlets as links.
+ * Feed card: outlet and time in one line, headline and two lines of teaser, the picture beside them, other outlets in a row
+ * of their own. The picture's full credit is on the article page; symbol pictures are marked here too.
  * `hero`: the first story of the feed; if it has a picture, that is shown large with the headline on it.
  */
 export function FeedCard({ entry, readIds, onOpen, num, selected, hero }: { hero?: boolean; entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number; selected?: boolean }) {
@@ -136,21 +137,21 @@ export function FeedCard({ entry, readIds, onOpen, num, selected, hero }: { hero
     <article class={`fcard ${breaking ? 'is-breaking' : ''} ${read ? 'is-read' : ''} ${selected ? 'is-selected' : ''} ${hero && pic ? 'is-hero' : ''}`}>
       <button class={`fcard-main ${pic ? 'has-pic' : ''}`} aria-current={selected ? 'true' : undefined} onClick={() => onOpen(lead)}>
         <div class="fcard-top">
-          {breaking && <div class="fcard-flag">Eilmeldung</div>}
           <div class="fcard-head">
+            {breaking && <span class="fcard-flag">Eilmeldung</span>}
             <span class="fcard-src">{src?.name ?? lead.sourceId}</span>
             <span class="fcard-time">{timeAgo(lead.date)}</span>
             {src?.paywall && <span class="fcard-paid" title="Teilweise kostenpflichtig">Abo möglich</span>}
             {num ? <span class="fcard-rank">Top {num}</span> : null}
           </div>
         </div>
-        <div>
+        <div class="fcard-text">
           {lead.topline && <div class="fcard-topline">{lead.topline}</div>}
           <div class="fcard-title">{lead.title}</div>
           {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
         </div>
-        {pic && <img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />}
-        {pic && <div class="fcard-credit">{pic.credit}</div>}
+        {pic && <span class="fcard-thumb"><img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />{pic.symbol && <i>Symbolbild</i>}</span>}
+        {pic && hero && <div class="fcard-credit">{pic.credit}</div>}
       </button>
       <AlsoTags lead={lead} related={related} readIds={readIds} onOpen={onOpen} />
     </article>

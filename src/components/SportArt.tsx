@@ -8,7 +8,7 @@ import hockey from '../assets/sport/hockey.svg';
 import type { SportId } from '../sports';
 
 /** Drawn scene per sport, the colour of its sky at the top, and the dark tone that carries the title. */
-const ART: Partial<Record<SportId, { src: string; top: string; shade: string }>> = {
+export const ART: Partial<Record<SportId, { src: string; top: string; shade: string }>> = {
   football: { src: football, top: '#6fb39a', shade: '10 62 40' },
   basketball: { src: basketball, top: '#d9714a', shade: '104 38 20' },
   hockey: { src: hockey, top: '#6f62bd', shade: '38 34 98' },

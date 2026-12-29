@@ -1,5 +1,5 @@
 // Builds dist/feeds/symbols.json and dist/feeds/symbols/<key>.jpg: freely licensed symbol pictures
-// from Wikimedia Commons for stories that come without a picture (countries and a few topics).
+// from Wikimedia Commons for stories that come without a picture (countries and topics).
 // Picture: the Wikidata image (P18) of the English Wikipedia article in scripts/data/symbols.json.
 // Only public domain, CC0, CC BY and CC BY-SA files are used, with author, licence and link.
 // Copies are served from our own site (no requests from readers' devices to Wikimedia) and kept
@@ -7,7 +7,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const UA = 'newsroom-pwa/1.0 (https://github.com/peckmanger/newsroom; build script, about 100 pictures a month)';
+const UA = 'newsroom-pwa/1.0 (https://github.com/peckmanger/newsroom; build script, about 160 pictures a month)';
 const MONTH = 30 * 24 * 3600 * 1000;
 const WIDTH = 640;
 
@@ -23,7 +23,7 @@ const NO_AUTHOR = 'Wikimedia Commons';
 export const needsAuthor = (licence) => /^cc[ -]by/i.test(licence);
 
 /** Files that are not photos of a place or thing: flags, logos, maps, coats of arms, drawings. */
-export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|topo\b|topographic|locator|orthographic|location|portrait/i.test(file);
+export const unsuitable = (file) => /\.(svg|gif|tiff?|pdf|webm|ogv)$/i.test(file) || /flag|logo|map\b|karte|coat[ _]of[ _]arms|wappen|emblem|seal\b|topo\b|topographic|locator|orthographic|location|portrait|satellite|topography|montage|collage|harta|carte[ _]|evolution|dannebrog|stamps/i.test(file);
 
 /** Plain text from the HTML Commons puts into Artist ("<a href=…>Name</a>"). */
 const ENTITIES = { amp: '&', quot: '"', apos: "'", '#39': "'", '#039': "'", lt: '<', gt: '>', nbsp: ' ' };
@@ -83,7 +83,7 @@ async function main() {
   const errors = [];
   for (const [key, title] of Object.entries(catalog)) {
     if (key.startsWith('_')) continue;
-    const file = `${key.replace(/[^a-z0-9]/g, '')}.jpg`;
+    const file = `${key.replace(/[^a-z0-9-]/g, '')}.jpg`;
     let entry = known[key];
     // Pictures kept from before the author check are looked up again.
     if (entry && entry.author === NO_AUTHOR && needsAuthor(entry.licence)) entry = undefined;
@@ -113,6 +113,7 @@ async function main() {
   const published = Object.fromEntries(Object.entries(result).map(([k, { title, at, ...v }]) => [k, v]));
   writeFileSync(`${out}/symbols.json`, JSON.stringify(published));
   console.log(`::notice::symbols: ${Object.keys(result).length} pictures (${fetched} fetched, ${failed} failed, ${missing.length} without a free photo)`);
+  console.log(Object.entries(result).map(([k, v]) => `${k}: ${v.title} -> ${v.alt} (${v.licence})`).join('\n'));
   if (errors.length) console.log(`::warning::symbol errors: ${errors.join(' | ').slice(0, 3500)}`);
   if (missing.length) console.log(`::notice::symbols without picture: ${missing.join(' | ').slice(0, 3500)}`);
 }
