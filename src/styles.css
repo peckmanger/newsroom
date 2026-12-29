@@ -293,11 +293,11 @@ body:has(.tab-top), body:has(.tab-breaking), body:has(.tab-feed), body:has(.tab-
 .globe-sheet { --glass: var(--soft); background: var(--bg); }
 .globe-title { margin: 4px 0 4px; }
 .globe-wrap { display: flex; justify-content: center; margin: 12px 0 18px; }
-.globe { touch-action: none; cursor: grab; }
+/* Markers at the edge may stand a little outside the globe. */
+.globe { touch-action: none; cursor: grab; overflow: visible; }
 .globe-sea { fill: var(--bg); }
 .globe-land { fill: var(--ink); }
 .globe-borders { fill: none; stroke: var(--bg); stroke-opacity: 0.45; stroke-width: 0.6; }
-.globe-rim { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 .globe-dot { cursor: pointer; }
 .globe-dot circle { fill: #ffb21a; }
 .globe-dot circle:nth-of-type(3) { stroke: var(--bg); stroke-width: 1.5; }

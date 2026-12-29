@@ -238,7 +238,6 @@ export function Globe({ points: places, label, areas, start = [-10, -35], width,
                 {zoom >= (areas ? 1.5 : 2) && d.ids.length === 1 && <text x={d.x} y={d.y + d.r + 12} class="globe-label">{places.find((p) => p.id === d.ids[0])?.label}</text>}
               </g>
             ))}
-            <path class="globe-rim" d={view.sphere} />
           </>
         ) : (
           <circle cx={width / 2} cy={height / 2} r={radius} class="globe-sea" />
