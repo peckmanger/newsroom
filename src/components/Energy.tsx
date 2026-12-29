@@ -20,21 +20,21 @@ export interface Energy {
 type Mix = NonNullable<Energy['mix']>;
 
 type Kind = 'green' | 'fossil' | 'rest';
-/** Stacking order and colours (labels and gaps carry identity too). Renewables first, then fossil, then the rest. */
+/** Stacking order and colours (neighbours checked for colour-blind separation; labels and gaps carry identity too). Renewables first, then fossil, then the rest. */
 export const SOURCES: [id: string, name: string, color: string, kind: Kind][] = [
-  ['wind', 'Wind', '#2a78d6', 'green'],
-  ['solar', 'Solar', '#d4a000', 'green'],
-  ['hydro', 'Wasser', '#8a63d2', 'green'],
-  ['bio', 'Biomasse', '#3f9e4d', 'green'],
-  ['gas', 'Erdgas', '#e0602a', 'fossil'],
-  ['coal', 'Steinkohle', '#4d5fa3', 'fossil'],
-  ['lignite', 'Braunkohle', '#a5612f', 'fossil'],
-  ['oil', 'Öl u. a.', '#8c2f39', 'fossil'],
-  ['import', 'Import', '#6b7785', 'rest'],
-  ['storage', 'Pumpspeicher', '#5fb3b3', 'rest'],
-  ['other', 'Müll u. a.', '#b4bac1', 'rest']
+  ['wind', 'Wind', '#2f7bff', 'green'],
+  ['solar', 'Solar', '#eda100', 'green'],
+  ['hydro', 'Wasser', '#9b5cf6', 'green'],
+  ['bio', 'Biomasse', '#00b87a', 'green'],
+  ['gas', 'Erdgas', '#ff5a36', 'fossil'],
+  ['coal', 'Steinkohle', '#4f5bf0', 'fossil'],
+  ['lignite', 'Braunkohle', '#f0479c', 'fossil'],
+  ['oil', 'Öl u. a.', '#b81d55', 'fossil'],
+  ['import', 'Import', '#7c8aa5', 'rest'],
+  ['storage', 'Pumpspeicher', '#a9b4c8', 'rest'],
+  ['other', 'Müll u. a.', '#d0d7e3', 'rest']
 ];
-const KINDS: [Kind, string, string][] = [['green', 'Erneuerbar', '#16a34a'], ['fossil', 'Kohle, Gas, Öl', '#8a4b2d'], ['rest', 'Import, Speicher, Müll', '#9aa3ad']];
+const KINDS: [Kind, string, string][] = [['green', 'Erneuerbar', '#00b87a'], ['fossil', 'Kohle, Gas, Öl', '#ff5a36'], ['rest', 'Import, Speicher, Müll', '#a9b4c8']];
 
 let cache: Promise<Energy | null> | null = null;
 export const loadEnergy = () => (cache ??= fetch(`${import.meta.env.BASE_URL}feeds/energy.json`).then((r) => (r.ok ? r.json() : null)).catch(() => ((cache = null), null)));
@@ -258,7 +258,8 @@ function ShareChart({ rows }: { rows: [string, number, number][] }) {
         {slots.map(({ day, row }, k) => {
           let base = 0;
           return row && (
-            <g key={day}>
+            <g key={day} clip-path={`url(#day-${k})`}>
+              <clipPath id={`day-${k}`}><rect x={pad[3] + k * bw + 1} y={y(100)} width={Math.max(1, bw - 2)} height={y(0) - y(100)} rx="3" /></clipPath>
               {split(row).map((v, j) => {
                 const y0 = y(base), y1 = y((base += v));
                 return <rect key={j} x={pad[3] + k * bw + 1} y={y1} width={Math.max(1, bw - 2)} height={Math.max(0, y0 - y1 - 0.8)} fill={KINDS[j][2]} />;
@@ -277,7 +278,7 @@ function ShareChart({ rows }: { rows: [string, number, number][] }) {
 function InstalledChart({ rows }: { rows: NonNullable<Energy['installed']> }) {
   const W = 340, H = 180, pad: [number, number, number, number] = [10, 8, 20, 30];
   const n = rows.length;
-  const parts = [['solar', 'Solar', '#d4a000'], ['windOn', 'Wind an Land', '#2a78d6'], ['windOff', 'Wind auf See', '#8a63d2']] as const;
+  const parts = [['solar', 'Solar', '#eda100'], ['windOn', 'Wind an Land', '#2f7bff'], ['windOff', 'Wind auf See', '#00a9c7']] as const;
   const tot = rows.map((r) => parts.reduce((a, [k]) => a + (r[k] ?? 0), 0));
   const ymax = Math.ceil(Math.max(...tot, 10) / 50) * 50;
   const bw = (W - pad[1] - pad[3]) / n;
