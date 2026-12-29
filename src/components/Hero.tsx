@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 
-export type Art = 'ukraine' | 'polls' | 'energy' | 'rail' | 'top' | 'wind' | 'sun' | 'leaf' | 'grid' | 'gas' | 'fuel' | 'clock' | 'route' | 'station';
+export type Art = 'conflict' | 'polls' | 'energy' | 'rail' | 'top' | 'wind' | 'sun' | 'leaf' | 'grid' | 'gas' | 'fuel' | 'clock' | 'route' | 'station';
 
 /**
  * Line illustrations drawn for this app (no outside artwork). They sit in section headers and
@@ -9,12 +9,14 @@ export type Art = 'ukraine' | 'polls' | 'energy' | 'rail' | 'top' | 'wind' | 'su
 export function Illustration({ art, class: cls = '' }: { art: Art; class?: string }) {
   const common = { class: `illu ${cls}`, viewBox: '0 0 120 90', fill: 'none', 'aria-hidden': true as const };
   switch (art) {
-    case 'ukraine':
-      // The flag: two straight bands in blue and yellow.
+    case 'conflict':
+      // A globe with one marked place.
       return (
-        <svg {...common} class={`${common.class} illu-flag`}>
-          <path d="M20 15h80a6 6 0 0 1 6 6v24H14V21a6 6 0 0 1 6-6z" fill="#0057b7" stroke="none" />
-          <path d="M14 45h92v24a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="#ffd700" stroke="none" />
+        <svg {...common}>
+          <circle cx="60" cy="45" r="32" />
+          <path d="M28 45h64M60 13c10 9 14 20 14 32s-4 23-14 32c-10-9-14-20-14-32s4-23 14-32z" opacity="0.45" />
+          <circle cx="76" cy="32" r="10" class="illu-fill" />
+          <circle cx="76" cy="32" r="3" fill="var(--accent-c, currentColor)" />
         </svg>
       );
     case 'polls':
@@ -138,7 +140,7 @@ export function Illustration({ art, class: cls = '' }: { art: Art; class?: strin
 }
 
 /** Header of a section page: kicker, title, short line, an illustration and the accent colour. */
-export function SectionHero({ kicker, title, sub, art, accent, children }: { kicker: string; title: string; sub?: string; art: Art; accent: string; children?: ComponentChildren }) {
+export function SectionHero({ kicker, title, sub, art, visual, accent, children }: { kicker: string; title: string; sub?: string; art?: Art; visual?: ComponentChildren; accent: string; children?: ComponentChildren }) {
   return (
     <header class="section-hero" style={{ '--accent-c': accent } as any}>
       <div class="section-hero-in">
@@ -147,7 +149,7 @@ export function SectionHero({ kicker, title, sub, art, accent, children }: { kic
           <h1 class="section-title-big">{title}</h1>
           {sub && <p class="section-sub">{sub}</p>}
         </div>
-        <Illustration art={art} class="section-illu" />
+        {visual ?? (art && <Illustration art={art} class="section-illu" />)}
       </div>
       {children && <div class="section-hero-extra">{children}</div>}
     </header>
@@ -155,12 +157,12 @@ export function SectionHero({ kicker, title, sub, art, accent, children }: { kic
 }
 
 /** Entry to a section on Top-News: illustration, title and one line. */
-export function SectionTile({ art, accent, title, sub, onOpen }: { art: Art; accent: string; title: string; sub: ComponentChildren; onOpen: () => void }) {
+export function SectionTile({ art, accent, title, sub, onOpen }: { art: Art; accent: string; title: string; sub?: ComponentChildren; onOpen: () => void }) {
   return (
     <button class="section-tile glass" style={{ '--accent-c': accent } as any} onClick={onOpen}>
       <Illustration art={art} class="tile-illu" />
       <span class="tile-title">{title}</span>
-      <span class="tile-sub">{sub}</span>
+      {sub && <span class="tile-sub">{sub}</span>}
     </button>
   );
 }

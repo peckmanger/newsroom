@@ -3,13 +3,13 @@ import { useBack } from './back';
 import { articlesOf, clusterArticles, outletCount, type Entry } from './cluster';
 import { StoryCard } from './components/Cards';
 import { EntryList } from './components/EntryList';
-import { GlobePane, GlobeSheet, storiesByCountry } from './components/Globe';
+import { ConflictList, ConflictMapCard, ConflictSheet, ConflictsPane, ConflictsSheet, CONFLICT_ACCENT, useShown } from './components/Conflicts';
+import { countryPoints, GlobePane, GlobeSheet, NEWS_CREDIT, storiesByCountry } from './components/Globe';
 import { PollsSheet } from './components/Polls';
 import { EnergyLine, EnergySheet } from './components/Energy';
 import { SectionTile } from './components/Hero';
 import { RailLine, RailSheet } from './components/Rail';
 import { ElectionBanner, ElectionSheet, pickElection } from './components/Election';
-import { ukraineEntries, UkraineMapCard, UkraineSheet } from './components/Ukraine';
 import { OutletButtons, OutletSheet } from './components/Outlet';
 import { TsExpanded, TsList } from './components/TsTop';
 import { SportHome, SportSheet, type SportPageId } from './components/Sport';
@@ -20,6 +20,7 @@ import { Settings } from './components/Settings';
 import { Sidebar } from './components/Sidebar';
 import { UpdateBanner } from './components/UpdateBanner';
 import { placeFor, WeatherCard, WeatherSheet } from './components/Weather';
+import { conflictEntries, newsCounts, useConflicts } from './conflicts';
 import { useFeeds } from './feeds';
 import { isSport, muteFilter } from './filter';
 import { countryById, regionOf } from './geo';
@@ -40,7 +41,7 @@ type Tab = 'top' | 'feed' | 'breaking' | 'sport' | 'saved' | 'settings';
 const TABS: Tab[] = ['top', 'feed', 'breaking', 'sport', 'saved', 'settings'];
 const SPORT_FEED_IDS = SPORT_FEEDS.map((f) => f.id);
 const NO_IDS: string[] = [];
-type Sheet = null | 'weather' | 'search' | 'globe' | 'ukraine' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail' | 'outlet' | 'sport';
+type Sheet = null | 'weather' | 'search' | 'globe' | 'conflicts' | 'conflict' | 'polls' | 'tstop' | 'election' | 'energy' | 'rail' | 'outlet' | 'sport';
 const HOUR = 60 * 60 * 1000;
 
 /** Each story as its own card, so it is clear which headlines belong together. */
@@ -88,6 +89,8 @@ export function App() {
   const [sportPage, setSportPage] = useState<{ id: SportPageId; league?: string; team?: string } | null>(null);
   /** The tab the saved articles were opened from. */
   const [savedFrom, setSavedFrom] = useState<Tab>('top');
+  /** The conflict whose page is open (sheet 'conflict'). */
+  const [conflictId, setConflictId] = useState('');
   const election = useMemo(() => pickElection(), []);
   const wide = useWide();
   /** Desktop globe: the chosen countries, and those in sight while it is zoomed in. */
@@ -205,20 +208,35 @@ export function App() {
   };
 
   // Desktop: list and article sit side by side. Section pages use the article column, the search uses the list column.
-  // Ukraine, globe and Tagesschau fill both: their stories in the list, the map, globe or chosen story beside it.
-  const listSheet = wide && (sheet === 'ukraine' || sheet === 'globe' || sheet === 'tstop') ? sheet : null;
+  // Conflicts, globe and Tagesschau fill both: their stories in the list, the map, globe or chosen story beside it.
+  const listSheet = wide && (sheet === 'conflicts' || sheet === 'conflict' || sheet === 'globe' || sheet === 'tstop') ? sheet : null;
   const view = listSheet ?? tab;
   const paneSheet = sheet === 'search' || listSheet === 'tstop' ? null : sheet;
-  const ukraineList = view === 'ukraine';
-  const ukraine = useMemo(() => (ukraineList ? ukraineEntries(visible) : []), [ukraineList, visible]);
+  const inConflicts = sheet === 'conflicts' || sheet === 'conflict';
+  const conflicts = useConflicts(inConflicts);
+  const conflictCounts = useMemo(() => (inConflicts ? newsCounts(conflicts.list, visible) : new Map<string, number>()), [inConflicts, conflicts.list, visible]);
+  const { shown: shownConflicts, hidden: hiddenConflicts } = useShown(conflicts.list, conflictCounts);
+  const conflict = sheet === 'conflict' ? conflicts.list.find((c) => c.id === conflictId) : undefined;
+  // It may have left the list since.
+  useEffect(() => {
+    if (sheet === 'conflict' && conflicts.loaded && !conflict) setSheet('conflicts');
+  }, [sheet, conflicts.loaded, conflict]);
+  const conflictList = view === 'conflict';
+  const conflictStories = useMemo(() => (conflictList && conflict ? conflictEntries(conflict, visible) : []), [conflictList, conflict, visible]);
+  const openConflict = (id: string) => {
+    setOpen(null);
+    setConflictId(id);
+    setSheet('conflict');
+  };
   const byCountry = useMemo(() => (view === 'globe' ? storiesByCountry(visible) : []), [view, visible]);
+  const newsPoints = useMemo(() => countryPoints(byCountry), [byCountry]);
   const globeIds = globePick.length ? globePick : globeView;
   const globeStories = useMemo(() => {
     const lists = globeIds ? byCountry.filter(([id]) => globeIds.includes(id)) : byCountry;
     return clusterArticles([...new Set(lists.flatMap(([, l]) => l))]).slice(0, 60);
   }, [byCountry, globeIds?.join()]);
-  useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view, globeIds?.join()]);
-  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], sport: undefined, settings: undefined, tstop: tsTop[0], ukraine: undefined, globe: undefined }[view];
+  useLayoutEffect(() => main.current?.scrollTo({ top: 0 }), [view, conflictId, globeIds?.join()]);
+  const first = { top: topShown[0]?.lead, feed: home[0]?.lead, breaking: (breaking[0] ?? bigStories[0])?.lead, saved: saved[0], sport: undefined, settings: undefined, tstop: tsTop[0], conflicts: undefined, conflict: undefined, globe: undefined }[view];
   // Until a story is chosen, the first one of the list is shown.
   const shown = open ?? (paneSheet ? null : first ?? null);
   const selectedId = wide && !paneSheet ? shown?.id : undefined;
@@ -254,13 +272,14 @@ export function App() {
     setTopic('all');
   };
   // Pages on top of the tab, for the back gesture. On the desktop an article beside its list covers nothing.
-  const articleOnTop = !!open && (!wide || (!!paneSheet && !ukraineList));
+  const articleOnTop = !!open && (!wide || (!!paneSheet && !conflictList));
   const savedOnTop = tab === 'saved' && !wide ? 1 : 0;
   useBack(
-    savedOnTop + (sheet ? 1 : 0) + (articleOnTop ? 1 : 0),
+    savedOnTop + (sheet ? 1 : 0) + (sheet === 'conflict' ? 1 : 0) + (articleOnTop ? 1 : 0),
     (n) => {
       if (articleOnTop) setOpen(null);
       if (n <= savedOnTop) setSheet(null);
+      else if (n === savedOnTop + 1 && sheet === 'conflict') setSheet('conflicts');
       if (n < savedOnTop) go(savedFrom);
     },
     tab === 'top' ? location.pathname : `#${tab}`
@@ -276,6 +295,7 @@ export function App() {
       } else if (e.key === 'Escape') {
         if (open && paneSheet) setOpen(null);
         else if (view === 'globe' && globePick.length) setGlobePick([]);
+        else if (sheet === 'conflict') setSheet('conflicts');
         else if (sheet) setSheet(null);
       }
     };
@@ -329,9 +349,12 @@ export function App() {
   const pages = (
     <>
       {sheet === 'weather' && <WeatherSheet place={place} reports={reports} onClose={() => setSheet(null)} onOpenReport={setOpen} />}
-      {view === 'globe' && <GlobePane byCountry={byCountry} picked={globePick} onPick={pickOnGlobe} onView={setGlobeView} onClose={() => setSheet(null)} />}
-      {sheet === 'globe' && !wide && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onUkraine={() => setSheet('ukraine')} />}
-      {sheet === 'ukraine' && <UkraineSheet articles={visible} readIds={readIds} onClose={() => setSheet(null)} onOpen={setOpen} />}
+      {view === 'globe' && <GlobePane title="Weltlage" text="Ziehen dreht die Kugel, Scrollen zoomt. Ein Klick auf einen Punkt zeigt links die Meldungen von dort." credit={NEWS_CREDIT} label="Globus mit Meldungen nach Land" points={newsPoints} picked={globePick} onPick={pickOnGlobe} onView={setGlobeView} onClose={() => setSheet(null)} />}
+      {sheet === 'globe' && !wide && <GlobeSheet articles={visible} onClose={() => setSheet(null)} onOpen={setOpen} onConflicts={() => setSheet('conflicts')} />}
+      {sheet === 'conflicts' && (wide
+        ? <ConflictsPane state={conflicts} counts={conflictCounts} onOpen={openConflict} onClose={() => setSheet(null)} />
+        : <ConflictsSheet state={conflicts} counts={conflictCounts} onOpen={openConflict} onClose={() => setSheet(null)} />)}
+      {conflict && <ConflictSheet key={conflict.id} conflict={conflict} months={conflicts.months} articles={visible} readIds={readIds} onClose={() => setSheet('conflicts')} onOpen={setOpen} />}
       {sheet === 'outlet' && !wide && <OutletSheet key={outlet} id={outlet} items={visible.filter((a) => a.sourceId === outlet && !a.regional)} topics={offeredTopics} topicIds={topicIds} readIds={readIds} loading={feed.loading} onClose={() => setSheet(null)} onOpen={setOpen} />}
       {sheet === 'election' && election && <ElectionSheet e={election} onClose={() => setSheet(null)} />}
       {sheet === 'energy' && <EnergySheet onClose={() => setSheet(null)} />}
@@ -357,15 +380,23 @@ export function App() {
         />
       )}
       <main class="main" ref={main}>
-        {view === 'ukraine' && (
+        {view === 'conflicts' && (
           <>
-            {header('Ukraine')}
+            {header('Konflikte & Kriege')}
+            <ConflictList shown={shownConflicts} hidden={hiddenConflicts} counts={conflictCounts} loaded={conflicts.loaded} onOpen={openConflict} />
+          </>
+        )}
+
+        {view === 'conflict' && conflict && (
+          <>
+            <button class="sp-backline" onClick={() => { setOpen(null); setSheet('conflicts'); }}><IconBack />Alle Konflikte</button>
+            {header(conflict.short)}
             {status}
-            <UkraineMapCard selected={!open} onOpen={() => setOpen(null)} />
-            {ukraine.length ? (
-              <EntryList entries={ukraine} readIds={readIds} onOpen={setOpen} sections={false} selectedId={open?.id} />
+            <ConflictMapCard conflict={conflict} selected={!open} onOpen={() => setOpen(null)} />
+            {conflictStories.length ? (
+              <EntryList entries={conflictStories} readIds={readIds} onOpen={setOpen} sections={false} selectedId={open?.id} />
             ) : (
-              <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldungen'} text={feed.loading ? '' : 'Gerade keine Meldungen zur Ukraine in deinen Quellen.'} />
+              <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldungen'} text={feed.loading ? '' : 'Gerade keine Meldungen dazu in deinen Quellen.'} />
             )}
           </>
         )}
@@ -405,7 +436,7 @@ export function App() {
             {election && <ElectionBanner e={election} onOpen={() => openSection('election')} />}
             {!wide && settings.showWeather && <WeatherCard place={place} onOpen={() => setSheet('weather')} />}
             {!wide && <div class="tiles tiles-4">
-              <SectionTile art="ukraine" accent="#2563eb" title="Ukraine" sub="Karte und Lage" onOpen={() => setSheet('ukraine')} />
+              <SectionTile art="conflict" accent={CONFLICT_ACCENT} title="Konflikte &amp; Kriege" onOpen={() => setSheet('conflicts')} />
               <SectionTile art="polls" accent="#7c3aed" title="Umfragen" sub="Bund und Länder" onOpen={() => setSheet('polls')} />
               <SectionTile art="energy" accent="#0d9488" title="Energie" sub={<EnergyLine />} onOpen={() => setSheet('energy')} />
               <SectionTile art="rail" accent="#d97706" title="Bahn" sub={<RailLine />} onOpen={() => setSheet('rail')} />
@@ -495,7 +526,7 @@ export function App() {
           {searchSheet && <div class="search-col">{searchSheet}</div>}
           {tab !== 'settings' && (
             // Scrolling or clicking in the first story counts as choosing it, so a refresh does not replace it.
-            <section class={`pane ${paneSheet && !ukraineList && article ? 'stacked' : ''}`} aria-label="Artikel" onWheel={() => pin()} onPointerDown={() => pin()}>
+            <section class={`pane ${paneSheet && !conflictList && article ? 'stacked' : ''}`} aria-label="Artikel" onWheel={() => pin()} onPointerDown={() => pin()}>
               {pages}
               {!paneSheet && !article && !(inSport && topSport) && <Empty title={feed.loading ? 'Lädt …' : 'Keine Meldung ausgewählt'} text="" />}
             </section>

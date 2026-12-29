@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { HILLS, hillById } from '../hillinfo';
 import { flag, isoDay, nationName, SPORTS, startOf, TOUR, type Placing, type Race, type SportsData, type Winter } from '../sports';
-import courses from '../data/courses.json';
 import { clock, dayName, dayOf, genderName, LazyHill, Panel, Pills, RaceRow, tourStop, useFavorites } from './Sport';
 
 const DAY = 86400000;
@@ -43,54 +42,6 @@ function Result({ race, sport }: { race: Race; sport: Winter }) {
       )}
       {!rest.length && best && <p class="muted small">Bisher sind nur die ersten drei eingetragen.</p>}
     </>
-  );
-}
-
-// ---- Biathlon courses ----
-
-type Course = { lines: number[][][]; range: number[][] | null; low: number; high: number };
-const COURSES = courses as Record<string, Course>;
-export const VENUES: [id: string, match: RegExp, name: string, country: string][] = [
-  ['pokljuka', /pokljuka/i, 'Pokljuka', 'SLO'], ['ruhpolding', /ruhpolding/i, 'Ruhpolding', 'GER'], ['antholz', /antholz/i, 'Antholz', 'ITA'], ['otepaa', /otep/i, 'Otepää', 'EST'], ['oberhof', /oberhof/i, 'Oberhof', 'GER'], ['oestersund', /stersund/i, 'Östersund', 'SWE'], ['oslo', /oslo|holmenkollen/i, 'Oslo', 'NOR']
-];
-
-/** Satellite picture of a stadium with the mapped ski trails; colour shows the height above the lowest point. */
-export function CourseMap({ id }: { id: string }) {
-  const c = COURSES[id];
-  const venue = VENUES.find((v) => v[0] === id)!;
-  const t = (h: number) => (h - c.low) / Math.max(1, c.high - c.low);
-  const color = (v: number) => `hsl(${(205 - 190 * v).toFixed(0)} 95% ${(56 + 4 * v).toFixed(0)}%)`;
-  const range = c.range && [c.range.reduce((s, q) => s + q[0], 0) / c.range.length, c.range.reduce((s, q) => s + q[1], 0) / c.range.length];
-  return (
-    <figure class="sp-course">
-      <svg viewBox="110 110 780 780" role="img" aria-label={`Satellitenbild mit den Loipen am Biathlonstadion ${venue[2]}`}>
-        <image href={`${import.meta.env.BASE_URL}sport/${id}.webp`} x="0" y="0" width="1000" height="1000" />
-        <g key={id} class="sp-tracks">
-          {c.lines.map((l, i) => <polyline key={`b${i}`} class="under" points={l.map((q) => `${q[0]},${q[1]}`).join(' ')} />)}
-          {c.lines.map((l, i) => l.slice(1).map((q, k) => <line key={`${i}-${k}`} x1={l[k][0]} y1={l[k][1]} x2={q[0]} y2={q[1]} stroke={color(t((q[2] + l[k][2]) / 2))} />))}
-        </g>
-        {c.range && <polygon class="sp-range" points={c.range.map((q) => q.join(',')).join(' ')} />}
-        {range && <g transform={`translate(${range[0]} ${range[1]})`}><circle r="19" fill="#111" stroke="#fff" stroke-width="4" /><circle r="9" fill="none" stroke="#fff" stroke-width="4" /><text class="sp-map-label" x="32" y="9">Schießstand</text></g>}
-        <g transform="translate(140 858)"><line x2="125" y2="0" stroke="#fff" stroke-width="6" stroke-linecap="round" /><text class="sp-map-label small" x="0" y="-14">200 m</text></g>
-      </svg>
-      <figcaption>
-        <span class="sp-height"><i style={{ background: `linear-gradient(90deg, ${[0, 0.33, 0.66, 1].map(color).join(', ')})` }} /><span>{c.low} m</span><span>{c.high} m</span></span>
-        <span class="muted small">Die Loipen rund um das Stadion, gefärbt nach Höhe. Welche Runde ein Rennen nutzt, ist in den Karten nicht verzeichnet. Karte: © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps. Bild: enthält veränderte Copernicus-Sentinel-Daten 2025/26.</span>
-      </figcaption>
-    </figure>
-  );
-}
-
-function Courses({ races }: { races: Race[] }) {
-  const today = isoDay(Date.now());
-  const next = races.filter((r) => r.d >= today).map((r) => VENUES.find((v) => v[1].test(r.p))?.[0]).find(Boolean) ?? 'ruhpolding';
-  const [id, setId] = useState(next);
-  const stop = races.filter((r) => VENUES.find((v) => v[0] === id)![1].test(r.p));
-  return (
-    <Panel title="Die Strecken" sub={stop.length ? `${VENUES.find((v) => v[0] === id)![2]}, ${range(stop)}` : undefined}>
-      <Pills label="Ort" value={id} onChange={setId} options={VENUES.map(([v, , name, c]) => [v, `${flag(c)} ${name}`])} />
-      <CourseMap id={id} />
-    </Panel>
   );
 }
 
@@ -243,7 +194,6 @@ export function WinterSport({ sport, data }: { sport: Winter; data: SportsData }
           <Result race={shown} sport={sport} />
         </Panel>
       )}
-      {sport === 'biathlon' && <Courses races={races} />}
       <Nations races={races} />
       {sport === 'jumping' && !(today >= '2026-12-26' && today <= '2027-01-08') && <><h2 class="section-title">Die Schanzen der Tournee</h2><TourBlock data={data} brief /></>}
       <Panel title="Kalender" sub={`Weltcup ${data.season}/${String(data.season + 1).slice(2)}`}>
