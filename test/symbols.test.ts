@@ -50,7 +50,7 @@ describe('symbolKey', () => {
 
 describe('Commons licence filter', () => {
   it('accepts only free licences', () => {
-    expect(['CC BY-SA 4.0', 'CC BY 2.0', 'Public domain', 'CC0'].every(freeLicence)).toBe(true);
+    expect(['CC BY-SA 4.0', 'CC BY 2.0', 'Public domain', 'CC0', 'OGL 3'].every(freeLicence)).toBe(true);
     expect(['CC BY-NC-SA 3.0', 'Fair use', '', 'All rights reserved'].some(freeLicence)).toBe(false);
   });
   it('asks for an author where the licence does', () => {
