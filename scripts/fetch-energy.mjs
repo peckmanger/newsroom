@@ -141,13 +141,13 @@ export function installed(json) {
   return rows.slice(-15).map((r) => ({ ...r, solar: r.solar && r1(r.solar), windOn: r.windOn && r1(r.windOn), windOff: r.windOff && r1(r.windOff) }));
 }
 
-/** Mean of (consumption worked out here) - (load as published), in GW: near 0 when signs and types are read correctly. */
+/** Mean distance between consumption worked out here and the published load, in GW: small when signs and types are read correctly. */
 export function loadGap(json, rows) {
   const load = json.production_types.find((x) => /^load/i.test(x.name))?.data;
   if (!load) return null;
   const by = new Map();
   json.unix_seconds.forEach((s, i) => { if (load[i] != null) { const h = Math.floor(s / HOUR) * HOUR; by.set(h, [...(by.get(h) ?? []), load[i] / 1000]); } });
-  const d = rows.filter((r) => by.has(r.at)).map((r) => r.used - by.get(r.at).reduce((a, b) => a + b, 0) / by.get(r.at).length);
+  const d = rows.filter((r) => by.has(r.at)).map((r) => Math.abs(r.used - by.get(r.at).reduce((a, b) => a + b, 0) / by.get(r.at).length));
   return d.length ? r1(d.reduce((a, b) => a + b, 0) / d.length) : null;
 }
 
@@ -164,7 +164,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = process.argv[2] ?? 'dist/feeds';
   mkdirSync(out, { recursive: true });
   const gh = !!process.env.GITHUB_ACTIONS;
-  const warn = (title, e) => { console.log(`${title}: ${e instanceof Error ? e.message : e}`); if (gh) console.log(`::warning title=${title}::${e instanceof Error ? e.message : e}`); };
+  const warn = (title, e) => {
+    const msg = e instanceof Error ? `${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message ?? e.cause})` : ''}` : String(e);
+    console.log(`${title}: ${msg}`);
+    if (gh) console.log(`::warning title=${title}::${msg}`);
+  };
   let prev = null;
   if (process.env.ENERGY_FROM) {
     try { const r = await fetch(process.env.ENERGY_FROM, { signal: AbortSignal.timeout(15_000) }); if (r.ok) prev = await r.json(); } catch {}
@@ -179,7 +183,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const json = await get(`/public_power?country=de&start=${dayOf(now / 1000 - (DAYS + 4) * 24 * HOUR)}&end=${dayOf(now / 1000)}`);
     const rows = supply(json);
     gap = loadGap(json, rows);
-    if (gap != null && Math.abs(gap) > 5) throw new Error(`consumption is ${gap} GW off the published load, not trusted`);
+    if (gap != null && gap > 5) throw new Error(`consumption is ${gap} GW off the published load, not trusted`);
     result.mix = mix(rows);
     Object.assign(result, days(rows));
     console.log(`types: ${json.production_types.map((x) => x.name).join(' / ')}`);

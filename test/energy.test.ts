@@ -25,6 +25,8 @@ describe('electricity used, by origin', () => {
     expect(r.use.gas).toBeCloseTo(8);
     expect(shareAt(mix([r]), 0)).toBeCloseTo(90);
     expect(loadGap(json, [r])).toBe(0);
+    json.production_types[2].data = [20000]; // trade with the wrong sign must stand out
+    expect(loadGap(json, supply(json))).toBe(40);
   });
   it('counts net imports and pumped storage as their own origin, not as renewable', () => {
     const [r] = supply({ unix_seconds: hours(1), production_types: [
