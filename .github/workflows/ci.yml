@@ -29,5 +29,10 @@ jobs:
         run: node scripts/fetch-energy.mjs dist/feeds
       - name: Check rail data
         run: node scripts/fetch-rail.mjs dist/feeds
+      - name: Check sports data
+        run: node scripts/fetch-sports.mjs dist/feeds
+        env:
+          # A pull request only checks that the sources answer.
+          SPORTS_REQUESTS: '5'
       - name: Check symbol pictures
         run: node scripts/fetch-symbols.mjs dist/feeds

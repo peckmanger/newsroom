@@ -19,8 +19,9 @@ A calm, ad-free news reader for iPhone, Android and desktop, built as a Progress
 - **Outlet tabs** along the top. Choose and order them in the settings.
 - **Eilmeldungen:** breaking news of the last 24 hours (Tagesschau and SZ alerts, remembered on the device even after the outlets drop the flag), plus the day's big stories that at least three outlets cover.
 - **Vorschau:** tap a story for its headline, the outlet's own short teaser and a link to the full article on the outlet's site. Swipe from the left edge to go back.
+- **Sport:** an own tab with a button for each sport (football, ice hockey, handball, basketball, ski jumping, biathlon, alpine and cross-country skiing), ordered by season, by what is on and by your favourites. Games, tables and statistics of 13 leagues; races, podiums and calendars of four World Cups; satellite maps of the trails at seven biathlon stadiums; the four hills of the Vierschanzentournee as 3D models. Special events (tournament, World Championships, Olympics) show only while they run. Teams, leagues and nations can be favourites. News is combined or split into Deutschland and International. The sport filter in the settings does not apply here.
 - **Wetter:** off by default, switched on in the settings. A forecast card on Top-News and a full forecast (now, 24 hours, 7 days) with animated symbols. Tagesschau weather reports appear there as links instead of in the feed.
-- **Gespeichert:** bookmarks that work offline.
+- **Gespeichert:** bookmarks that work offline (bookmark button in the header of Top-News, Feed and Sport; in the sidebar on the desktop).
 - **Einstellungen:** sources for the feed and the tabs, a football and sport filter, your own muted words, a Bundesland for Tagesschau regional news, light or dark design, text size, export and import of all settings.
 - **Offline:** the last loaded headlines stay visible without a connection.
 - **Updates:** after each deploy the app shows "Neue Version verfügbar – Neu laden".
@@ -84,6 +85,8 @@ You do not need this. If you set one up anyway, paste that address (only the `ht
 
 The same run keeps `feeds/archive.json.enc`, the headlines (no teasers) of the last seven days, which the search uses. Each run starts from the archive that is online and adds the new headlines.
 
+For the Sport tab the run also builds `feeds/sports.json` (`scripts/fetch-sports.mjs`; no keys needed). It reads whole seasons from OpenLigaDB, podiums from the World Cup season pages on Wikipedia, and start times, top tens, handball and basketball from TheSportsDB, whose free access allows 30 requests a minute: each run therefore reads only the most urgent rounds and keeps the rest in `feeds/sports-cache.json`. The very first run starts from `scripts/data/sports-seed.json`. While a football or ice hockey game is on, the app asks OpenLigaDB itself once a minute. New seasons need the dates in `EVENTS` and `TOUR` (`src/sports.ts`) and the leagues' zones and rounds in `src/liga.ts` checked. The biathlon maps in `public/sport/` and `src/data/` were made once with `scripts/build-sport-maps.py`.
+
 GitHub pauses scheduled runs in repositories with no activity for 60 days. If the feeds stop updating, open the Actions tab and re-enable the workflow.
 
 ## Logo
@@ -118,6 +121,8 @@ The app is for private, non-commercial use. It shows what a link list needs and 
 - Front line: [VIINA](https://github.com/zhukovyuri/VIINA) (Zhukov, University of Michigan), territorial control by populated place, Open Database License. The deploy job turns it into a coarse grid (`feeds/front.json`, ODbL as well) at most twice a day; place coordinates in `scripts/data/ua-places.csv` come from GeoNames (CC BY 4.0) via VIINA. DeepStateMap and ISW maps are only linked: their terms do not allow redrawing them.
 - Polls: [dawum.de](https://dawum.de/), Open Database License; `feeds/polls.json` is a summary of it, credited in the app.
 - The globe uses Natural Earth map data (public domain) via `world-atlas`.
+- Football and ice hockey: [OpenLigaDB](https://www.openligadb.de/), Open Database License. Winter sports: World Cup pages of the English [Wikipedia](https://en.wikipedia.org/), CC BY-SA 4.0, and [TheSportsDB](https://www.thesportsdb.com/), which also has handball and basketball. All three are kept by volunteers. Teams appear with letters in their colours, never with crests.
+- Biathlon trails: © OpenStreetMap contributors (ODbL) via Overture Maps, over pictures that contain modified Copernicus Sentinel data 2025/26. Terrain around the four hills: see `scripts/build-sport-maps.py` for the elevation data.
 - Weather data: [Open-Meteo.com](https://open-meteo.com/) under CC BY 4.0, credited in the app.
 
 The repository holds code only, never fetched articles.

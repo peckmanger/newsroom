@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { cleanProxy } from './feeds';
 import { LANGUAGES, SOURCES, SOURCES_VERSION } from './sources';
+import type { Favorite } from './sports';
 import type { Article } from './types';
 import type { Place } from './weather';
 
@@ -33,6 +34,8 @@ export interface Settings {
   topics: string[];
   /** Languages of the sources to show. */
   languages: string[];
+  /** Teams, leagues and nations picked in the Sport tab. */
+  sportFavorites: Favorite[];
   /** Which set of default sources this person has seen (see SOURCES_VERSION). */
   sourcesVersion: number;
 }
@@ -53,6 +56,7 @@ const defaults = (): Settings => {
     weatherPlace: null,
     languages: [...LANGUAGES],
     topics: ['politik', 'wirtschaft', 'tech', 'wissen', 'kultur', 'sport'],
+    sportFavorites: [],
     sourcesVersion: SOURCES_VERSION
   };
 };

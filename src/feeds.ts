@@ -2,7 +2,7 @@ import { get, set } from 'idb-keyval';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { copyUrl, readCopy } from './gate';
 import { parseFeed } from './rss';
-import { SOURCES, type Source } from './sources';
+import { sourceById, type Source } from './sources';
 import { parseTagesschau, tsArticle } from './tagesschau';
 import type { Article, Block } from './types';
 
@@ -121,7 +121,7 @@ export function useFeeds(sourceIds: string[], proxyUrl: string, region: number):
       if (busy.current) return;
       busy.current = true;
       setLoading(true);
-      const sources = SOURCES.filter((s) => sourceIds.includes(s.id));
+      const sources = sourceIds.map(sourceById).filter((s): s is Source => !!s);
       const cached: Record<string, CacheEntry> = {};
       await Promise.all(sources.map(async (s) => {
         const c = await readCache(s.id);

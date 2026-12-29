@@ -10,6 +10,7 @@
 const ALLOWED_HOSTS = new Set([
   'www.tagesschau.de',
   'www1.wdr.de',
+  'www.sportschau.de',
   'www.zdf.de',
   'www.deutschlandfunk.de',
   'www.ndr.de',

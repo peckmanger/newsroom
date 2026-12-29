@@ -54,6 +54,10 @@ jobs:
         run: node scripts/fetch-rail.mjs dist/feeds
         env:
           RAIL_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/rail.json
+      - name: Fetch sports data (OpenLigaDB, TheSportsDB, Wikipedia)
+        run: node scripts/fetch-sports.mjs dist/feeds
+        env:
+          SPORTS_FROM: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feeds/sports-cache.json
       - name: Fetch gas storage and fuel prices (only with keys)
         run: node scripts/fetch-gasfuel.mjs dist/feeds
         env:
