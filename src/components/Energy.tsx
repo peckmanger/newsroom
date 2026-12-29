@@ -4,11 +4,13 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { IconBack } from './Icons';
 
-/** feeds/energy.json, built by scripts/fetch-energy.mjs from Energy-Charts (Fraunhofer ISE, CC BY 4.0). */
+/** feeds/energy.json, built by scripts/fetch-energy.mjs from Energy-Charts (Fraunhofer ISE, CC BY 4.0), or SMARD while that fails. */
 export interface Energy {
   /** Shape version: earlier data counted differently and is not shown. */
   v?: number;
   at: number;
+  /** Where `mix` and `days` come from. */
+  from?: 'energy-charts' | 'smard';
   /** GW per origin of the electricity used in Germany, adding up to consumption; `exported` is on top and not included. */
   mix?: { t: number[]; groups: Record<string, number[]>; exported: number[] };
   /** [day, renewable %, fossil %] of consumption; the rest is import, storage and other. */
@@ -403,7 +405,7 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
               <summary>So wird gerechnet</summary>
               <p class="small">Für jede Stunde: Erzeugung in Deutschland plus Import, minus Export und minus Strom, der in Pumpspeicher fließt. Export und Speicherung werden von allen Quellen anteilig abgezogen, denn im Netz lässt sich nicht trennen, welches Kraftwerk welchen Verbraucher versorgt. Die Anteile ergeben deshalb immer genau 100 %.</p>
               <p class="small">Oft genannte Werte über 100 % vergleichen den gesamten erneuerbaren Strom mit dem Verbrauch, auch den exportierten. Kohle- und Gaskraftwerke laufen dann trotzdem weiter.</p>
-              <p class="small"><strong>Import</strong> ist der Saldo mit allen Nachbarländern. Er enthält auch erneuerbaren Strom, wird hier aber nicht als erneuerbar gezählt, ebenso wie Strom aus <strong>Pumpspeichern</strong> und <strong>Müll</strong>. Der erneuerbare Anteil ist also eher vorsichtig angegeben. „Öl u. a.“ enthält auch Gase aus der Kohleverarbeitung, „Biomasse“ auch Erdwärme.</p>
+              <p class="small"><strong>Import</strong> ist der Saldo mit allen Nachbarländern. Er enthält auch erneuerbaren Strom, wird hier aber nicht als erneuerbar gezählt, ebenso wie Strom aus <strong>Pumpspeichern</strong> und <strong>Müll</strong>. Der erneuerbare Anteil ist also eher vorsichtig angegeben. „Öl u. a.“ enthält auch Gase aus der Kohleverarbeitung, „Biomasse“ auch Erdwärme.{e?.from === 'smard' && ' Diese Daten kommen gerade ersatzweise von SMARD. Dort ist Müll nicht getrennt ausgewiesen und steckt in „Öl u. a.“.'}</p>
               <p class="small">Erfasst ist das öffentliche Stromnetz. Strom, den Betriebe und Haushalte selbst erzeugen und direkt verbrauchen, fehlt weitgehend.</p>
             </details>
           )}
@@ -426,7 +428,7 @@ export function EnergySheet({ onClose }: { onClose: () => void }) {
             <p class="small"><strong>Bahn:</strong> bahnvorhersage.de bietet keine offene Schnittstelle. Eine Auswertung der Pünktlichkeit aus offenen Bahndaten ist in Arbeit.</p>
           </section>
           <p class="muted small credit">
-            Daten: <a href="https://www.energy-charts.info/" target="_blank" rel="noopener">Energy-Charts, Fraunhofer ISE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.{fuelData ? <> Spritpreise: <a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a> (MTS-K), CC BY 4.0.</> : null} Grafiken: eigene Darstellung.
+            Daten: {e?.from === 'smard' && <>Strommix: <a href="https://www.smard.de/" target="_blank" rel="noopener">Bundesnetzagentur | SMARD.de</a>, CC BY 4.0. Ausbau: </>}<a href="https://www.energy-charts.info/" target="_blank" rel="noopener">Energy-Charts, Fraunhofer ISE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.{fuelData ? <> Spritpreise: <a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a> (MTS-K), CC BY 4.0.</> : null} Grafiken: eigene Darstellung.
             {e?.at ? ` Stand: ${new Date(e.at).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} Uhr.` : ''}
           </p>
         </div>
