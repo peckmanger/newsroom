@@ -87,10 +87,10 @@ export function Reader({ article, others = [], preview = false, onClose, onOpen 
           <h1>{article.title}</h1>
           {showPic && (
             <figure class="art-fig reader-pic">
-              <img src={pic.src} alt={pic.alt} decoding="async" />
+              <img class={pic.symbol === 'Archivbild' ? 'is-face' : undefined} src={pic.src} alt={pic.alt} decoding="async" />
               <figcaption class="muted small">
-                {pic.symbol && <span class="symbol-tag">Symbolbild</span>}{' '}
-                {pic.link ? <a href={pic.link} target="_blank" rel="noopener">{pic.credit.replace(/^Symbolbild: /, '')}</a> : pic.credit}
+                {pic.symbol && <span class="symbol-tag">{pic.symbol}</span>}{' '}
+                {pic.link ? <a href={pic.link} target="_blank" rel="noopener">{pic.credit}</a> : pic.credit}
                 {pic.licenceUrl && <> · <a href={pic.licenceUrl} target="_blank" rel="license noopener">Lizenz {pic.licence}</a></>}
               </figcaption>
             </figure>

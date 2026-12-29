@@ -84,7 +84,7 @@ export function StoryCard({ entry, readIds, onOpen, big = false }: { entry: Entr
             <div class="story-title">{lead.title}</div>
             {lead.summary && <div class="summary">{lead.summary}</div>}
           </div>
-          {pic && <img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />}
+          {pic && <img class={`fcard-pic${pic.symbol === 'Archivbild' ? ' is-face' : ''}`} src={pic.src} alt="" loading="lazy" decoding="async" />}
         </div>
         {pic && <div class="fcard-credit">{pic.credit}</div>}
       </button>
@@ -124,7 +124,7 @@ export function AlsoTags({ lead, related, readIds, onOpen }: { lead: Article; re
 
 /**
  * Feed card: outlet and time in one line, headline and two lines of teaser, the picture beside them, other outlets in a row
- * of their own. The picture's full credit is on the article page; symbol pictures are marked here too.
+ * of their own. The picture's full credit is on the article page.
  * `hero`: the first story of the feed; if it has a picture, that is shown large with the headline on it.
  */
 export function FeedCard({ entry, readIds, onOpen, num, selected, hero }: { hero?: boolean; entry: Entry; readIds: string[]; onOpen: (a: Article) => void; num?: number; selected?: boolean }) {
@@ -150,7 +150,7 @@ export function FeedCard({ entry, readIds, onOpen, num, selected, hero }: { hero
           <div class="fcard-title">{lead.title}</div>
           {lead.summary && <div class="fcard-sum">{lead.summary}</div>}
         </div>
-        {pic && <span class="fcard-thumb"><img class="fcard-pic" src={pic.src} alt="" loading="lazy" decoding="async" />{pic.symbol && <i>Symbolbild</i>}</span>}
+        {pic && <span class="fcard-thumb"><img class={`fcard-pic${pic.symbol === 'Archivbild' ? ' is-face' : ''}`} src={pic.src} alt="" loading="lazy" decoding="async" /></span>}
         {pic && hero && <div class="fcard-credit">{pic.credit}</div>}
       </button>
       <AlsoTags lead={lead} related={related} readIds={readIds} onOpen={onOpen} />

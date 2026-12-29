@@ -21,8 +21,8 @@ export interface Article {
   image?: Picture;
 }
 
-/** A picture with its credit: the outlet's own, or a symbol picture from Wikimedia Commons. */
-export interface Picture { src: string; alt: string; credit: string; link?: string; licence?: string; licenceUrl?: string; symbol?: boolean }
+/** A picture with its credit: the outlet's own, or one from Wikimedia Commons or the app (`symbol`: how it is labelled, Archivbild for people). */
+export interface Picture { src: string; alt: string; credit: string; link?: string; licence?: string; licenceUrl?: string; symbol?: 'Symbolbild' | 'Archivbild' }
 
 /** One part of a Tagesschau article. Text `html` is sanitised before it is shown. */
 export type Block =
