@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JavaScript without types
-import { mergeWinter, parseResult, parseSeason, parseTour } from '../scripts/fetch-sports.mjs';
+import { mergeWinter, plain, parseResult, parseSeason, parseTour } from '../scripts/fetch-sports.mjs';
 import { currentRound, gameOf, isLive, placesOf, shortName, tableOf, type ApiMatch, type Game } from '../src/liga';
 import { fixturesOn, isGermanSport, openRounds, rankSports, runningEvents, sportNews, sportOf, startOf, type Race, type SportsData } from '../src/sports';
 import type { Article } from '../src/types';
@@ -104,6 +104,10 @@ describe('winter sports', () => {
     expect(races.map((r) => [r.d, r.g, r.k, r.p, r.c, r.top.length])).toEqual([['2026-11-26', 'm', 'ind', 'Kontiolahti', 'FIN', 3], ['2026-11-29', 'm', 'sprint', 'Kontiolahti', 'FIN', 0], ['2026-12-06', 'm', 'relay', 'Hochfilzen', 'AUT', 1]]);
     expect(races[0].top[1]).toEqual({ r: 2, n: 'Justus Strelow', c: 'GER' });
     expect(races[2].top[0]).toEqual({ r: 1, n: 'Martin Uldal, Johan-Olav Smørdal Botn', c: 'NOR', team: true });
+  });
+  it('leaves no markup in names', () => {
+    expect(plain("[[Oslo|'''Oslo''']] <small>(1)</small><ref name=\"a\">x</ref>")).toBe('Oslo (1)');
+    expect(plain('A <!<!-- x -->-- y --><scr<b>ipt>B')).not.toMatch(/[<>]/);
   });
   it('reads top tens in the forms volunteers use', () => {
     expect(parseResult('Top 10 (Titisee-Neustadt):\r\n1. Ryoyu Kobayashi (JPN) 294.0 pts\r\n2. Maximilian Ortner (AUT) 287.7 (-6.3)')).toEqual([{ r: 1, n: 'Ryoyu Kobayashi', c: 'JPN', v: '294.0' }, { r: 2, n: 'Maximilian Ortner', c: 'AUT', v: '287.7' }]);

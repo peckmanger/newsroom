@@ -31,14 +31,19 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 /** Wiki markup to plain text. */
 export function plain(s) {
+  // Again until nothing changes: removing one comment can put together another.
+  for (let before = ''; before !== s; ) {
+    before = s;
+    s = s.replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, '');
+  }
   return s
-    .replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, '')
     .replace(/\[\[(?:File|Image):[^\]]*\]\]/gi, '')
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
     .replace(/\{\{(?:nowrap|small|abbr)\|([^{}|]*)(?:\|[^{}]*)?\}\}/gi, '$1')
     .replace(/\{\{[^{}]*\}\}/g, '')
     .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]*>/g, '')
+    .split('<').map((x, i) => (i ? x.slice(x.indexOf('>') + 1) : x)).join('')
+    .replace(/[<>]/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/'{2,}/g, '')
     .replace(/\s+/g, ' ')
