@@ -39,7 +39,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: 'index.html',
-        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globPatterns: ['**/*.{js,css,html,woff2}', 'assets/*.svg'],
         runtimeCaching: [
           {
             // Feeds: try the network first, fall back to the last copy when offline.

@@ -13,6 +13,7 @@ import { EntryList } from './EntryList';
 import { hillById } from '../hillinfo';
 import { IconBack, IconStar } from './Icons';
 import { LeagueSport } from './SportLeague';
+import { SportArt, artTop } from './SportArt';
 import { WinterSport, TourBlock } from './SportWinter';
 
 const HillView = lazy(() => import('./HillView').then((m) => ({ default: m.HillView })));
@@ -375,14 +376,13 @@ function FavoritesPage({ data }: { data: SportsData | null | undefined }) {
   );
 }
 
-function Hero({ kicker, title, sub, color, to, icon, children }: { kicker: string; title: string; sub?: ComponentChildren; color: string; to: string; icon?: SportId; children?: ComponentChildren }) {
+function Hero({ kicker, title, sub, color, to, art }: { kicker: string; title: string; sub?: ComponentChildren; color: string; to: string; art?: SportId }) {
   return (
-    <header class="sp-hero section-hero" style={{ '--sp-a': color, '--sp-b': to } as any}>
+    <header class={`sp-hero section-hero ${art ? 'has-art' : ''}`} style={{ '--sp-a': color, '--sp-b': to } as any}>
+      {art === 'jumping' ? <div class="sp-hero-art"><LazyHill id={tourStop().id} quiet /></div> : art && <SportArt id={art} />}
       <div class="section-hero-in">
         <div class="section-hero-text"><div class="sp-hero-kicker">{kicker}</div><h1 class="section-title-big">{title}</h1>{sub && <p class="sp-hero-sub">{sub}</p>}</div>
-        {icon && <span class="sp-hero-icon"><SportIcon id={icon} /></span>}
       </div>
-      {children}
     </header>
   );
 }
@@ -406,11 +406,11 @@ export function SportSheet({ page, league, team, data, news, loading, readIds, c
   useEffect(() => { if (page.startsWith('event:') && !event) onClose(); }, [page, event]);
   const newsBlock = (words?: string[]) => <SportNews key={`news-${page}`} news={news} sport={words ? undefined : sport?.id} words={words} readIds={readIds} onOpen={onArticle} loading={loading} />;
   return (
-    <div class="reader data-sheet sport-sheet" role="dialog" aria-modal="true" aria-label={event?.name ?? sport?.name ?? 'Favoriten'} {...swipe} style={{ ...('style' in swipe ? swipe.style : undefined), '--sp-top': event?.color ?? sport?.color ?? '#7c3aed', '--accent-c': event?.end ?? sport?.color ?? '#7c3aed' } as any}>
+    <div class="reader data-sheet sport-sheet" role="dialog" aria-modal="true" aria-label={event?.name ?? sport?.name ?? 'Favoriten'} {...swipe} style={{ ...('style' in swipe ? swipe.style : undefined), '--sp-top': artTop(event?.sport ?? sport?.id) ?? event?.color ?? '#7c3aed', '--accent-c': event?.end ?? sport?.color ?? '#7c3aed' } as any}>
       <div class="reader-bar"><button class="icon-btn glass-btn" onClick={onClose} aria-label="Zurück"><IconBack /></button></div>
       <div class="reader-scroll sp-scroll">
-        {event && <Hero kicker={event.kicker} title={event.name} color={event.color} to={event.end} sub={`${dateOf(event.from)} bis ${dateOf(event.to)}`} />}
-        {sport && <Hero kicker="Sport" title={sport.name} color={sport.color} to={sport.to} icon={sport.id} sub={line?.text.trim() ? <>{line.live && <i class="sp-live" aria-hidden="true" />}{line.text}</> : undefined} />}
+        {event && <Hero kicker={event.kicker} title={event.name} color={event.color} to={event.end} art={event.sport} sub={`${dateOf(event.from)} bis ${dateOf(event.to)}`} />}
+        {sport && <Hero kicker="Sport" title={sport.name} color={sport.color} to={sport.to} art={sport.id} sub={line?.text.trim() ? <>{line.live && <i class="sp-live" aria-hidden="true" />}{line.text}</> : undefined} />}
         {page === 'favorites' && <Hero kicker="Sport" title="Favoriten" color="#7c3aed" to="#db2777" sub="Sie stehen in der Übersicht ganz oben." />}
         <div class="sp-page">
           {page === 'favorites' && <FavoritesPage data={data} />}
